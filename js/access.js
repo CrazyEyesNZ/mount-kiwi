@@ -83,6 +83,17 @@ export async function signUpForMountKiwi(email, password) {
   }
 }
 
+export async function resendMountKiwiVerification(email, password) {
+  const { user } = await signInWithEmailAndPassword(auth, email, password);
+  try {
+    if (user.emailVerified) return 'Your email is already verified. Use Sign in to continue.';
+    await sendEmailVerification(user);
+    return 'Verification email requested. Check your inbox and junk folder.';
+  } finally {
+    await signOut(auth);
+  }
+}
+
 export async function signInToMountKiwi(email, password) {
   const { user } = await signInWithEmailAndPassword(auth, email, password);
   if (!user.emailVerified) {

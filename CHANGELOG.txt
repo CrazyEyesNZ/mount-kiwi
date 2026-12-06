@@ -51,3 +51,4 @@
 - Added product-type icons, variety photos, and colour swatches to the Inventory table.
 - Showed recent inventory additions in Logs from their saved creation dates, even if a separate system log is missing.
 - Added live shared-data updates to Inventory, Shipping, and the activity sections in Logs.
+- Added verified sign-in and owner approval for Mount Kiwi workspace access.
