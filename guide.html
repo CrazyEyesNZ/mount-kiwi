@@ -26,7 +26,22 @@
     .guide-step p { margin-top: 4px; line-height: 1.45; }
     .guide-step:not(:last-child)::after { content: "↓"; position: absolute; top: calc(100% + 1px); left: 50%; color: var(--secondary); font-weight: 700; }
     .guide-workspaces { padding: 0 16px 16px; }
-    @media (max-width: 700px) { .guide-flow { grid-template-columns: minmax(0, 1fr); } }
+    .guide-detail { margin-top: 28px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    .guide-detail h2 { color: var(--primary); margin-bottom: 12px; }
+    .guide-detail h3 { color: var(--primary); font-size: 1.1rem; margin-bottom: 6px; }
+    .guide-detail p, .guide-detail li, .guide-detail dd { line-height: 1.5; }
+    .guide-detail p + p, .guide-detail p + h3, .guide-detail ol + h3 { margin-top: 10px; }
+    .guide-detail ol { padding-inline-start: 22px; }
+    .guide-detail li + li, .guide-numbers dt:not(:first-child) { margin-top: 5px; }
+    .guide-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-top: 15px; }
+    .worked-example { background: var(--light-bg); border-left: 4px solid var(--accent); padding: 8px 10px; }
+    .guide-shot img { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 6px; }
+    .guide-shot figcaption { font-size: .875rem; color: var(--secondary); line-height: 1.4; margin-top: 5px; }
+    .guide-numbers dt { font-weight: 650; }
+    @media (max-width: 700px) {
+      .guide-flow, .guide-detail-grid { grid-template-columns: minmax(0, 1fr); }
+      .guide-detail { padding: 14px; }
+    }
     @media print {
       body { background: white; }
       body > header, .guide-jumps, .guide-workspaces { display: none; }
@@ -34,7 +49,7 @@
       .guide-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       .guide-role { overflow: visible; }
       .guide-role-header { background: white; color: black; }
-      .guide-step { break-inside: avoid; }
+      .guide-step, .guide-shot { break-inside: avoid; }
     }
   </style>
 </head>
@@ -51,7 +66,12 @@
     <nav class="guide-jumps" aria-label="Jump to instructions">
       <a class="guide-link" href="#nikki">Nikki’s steps</a>
       <a class="guide-link" href="#rita">Rita’s steps</a>
+      <a class="guide-link" href="#orders-detail">Orders</a>
+      <a class="guide-link" href="#inventory">Inventory</a>
+      <a class="guide-link" href="#rita-detail">Intake & Progress</a>
+      <a class="guide-link" href="#shipping-detail">Packaging & Shipping</a>
     </nav>
+    <p class="guide-intro"><strong>Screenshots use sample data.</strong> Click any screenshot to see it full size.</p>
     <div class="guide-flow">
       <section class="guide-role" id="nikki" aria-labelledby="nikki-title">
         <div class="guide-role-header">
@@ -108,6 +128,114 @@
         <div class="guide-workspaces"><a class="guide-link" href="intake.html?v=3.3.1-workspaces">Open Rita’s Intake</a></div>
       </section>
     </div>
+
+    <section class="guide-detail" id="orders-detail" aria-labelledby="orders-detail-title">
+      <h2 id="orders-detail-title"><img class="page-heading-icon" src="assets/icons/order.png" alt=""> Nikki · Create and follow an order</h2>
+      <p class="worked-example"><strong>Example</strong> Order 10 Alpine jackets in Brown. Choose 4 Small and 6 Medium, with AIR shipping.</p>
+      <div class="guide-detail-grid">
+        <div>
+          <h3>1. Set up the order</h3>
+          <ol>
+            <li>Open <strong>Orders</strong>.</li>
+            <li>Give the order a name you’ll recognise, such as <strong>Sample — Alpine jackets</strong>.</li>
+            <li>Choose <strong>AIR</strong> or <strong>SEA</strong>, pick the ship date, and click <strong>New Order</strong>.</li>
+            <li>If you’ve already started this order, find it under <strong>Live Orders</strong> and click <strong>Resume</strong>.</li>
+          </ol>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/order-setup.png"><img src="assets/guide/order-setup.png" alt="Order Setup with the order name, ship date, shipping method and saved orders" loading="lazy"></a><figcaption>Order Setup is where you start a new order or resume a draft.</figcaption></figure>
+        <div>
+          <h3>2. Enter sizes and quantities</h3>
+          <p>Use the product icons at the top to find <strong>Jackets</strong>. Find <strong>Alpine · Brown</strong>. Type <strong>4</strong> under S and <strong>6</strong> under M.</p>
+          <p>Check <strong>Current Order</strong> on the right. It should show <strong>10 items</strong>. If a number is wrong, fix it in the product list before you submit.</p>
+          <h3>3. Send the order</h3>
+          <p>Click <strong>Submit</strong> and confirm. The order goes to Rita’s Intake, and you go back to Order Setup. If you get a save error, the order stays on screen so you can try again.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/order-editor.png"><img src="assets/guide/order-editor.png" alt="The Orders editor showing Alpine jacket quantities and the Current Order totals" loading="lazy"></a><figcaption>Compare the numbers you entered on the left with Current Order on the right.</figcaption></figure>
+        <div>
+          <h3>4. Follow it in Activity</h3>
+          <p>Open <strong>Activity</strong>, find the order by name, and click to open it. The card shows its stage and how many items passed QC. Open the details to see checks by size and when the order was accepted, packed, or shipped.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/activity.png"><img src="assets/guide/activity.png" alt="Order cards in Activity with a selected order expanded to show its milestones" loading="lazy"></a><figcaption>Activity groups updates under the order they belong to.</figcaption></figure>
+      </div>
+    </section>
+    <section class="guide-detail" id="inventory" aria-labelledby="inventory-title">
+      <h2 id="inventory-title"><img class="page-heading-icon" src="assets/icons/inventory.png" alt=""> Nikki · Use Inventory</h2>
+      <p>Each row is one product, variety, colour, and size. <strong>Alpine · Brown · S</strong> has its own row and stock count, separate from Medium.</p>
+      <div class="guide-detail-grid">
+        <div>
+          <h3>1. Find the right row</h3>
+          <p>Click a product icon in the header to scroll to that section. Or open <strong>Filters</strong> to search by name, choose a product type, or show a stock status.</p>
+          <h3>2. Read the numbers</h3>
+          <dl class="guide-numbers">
+            <dt>Sold</dt><dd>How many sold in the year shown. Use the arrows to change the year.</dd>
+            <dt>Stock</dt><dd>How many you have now.</dd>
+            <dt>Projected 150%</dt><dd>Sales for the selected year multiplied by 1.5, rounded to a whole item.</dd>
+            <dt>Make Target</dt><dd>The target entered for that line.</dd>
+            <dt>Gap</dt><dd>Stock minus Make Target. A negative number means stock is below target.</dd>
+          </dl>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/inventory.png"><img src="assets/guide/inventory.png" alt="Inventory table showing the Sold, Stock, Projected, Gap, and Make Target columns" loading="lazy"></a><figcaption>Example row: 20 sold, 8 in stock, a projection of 30, and a make target of 10. The gap is −2.</figcaption></figure>
+        <div>
+          <h3>3. Update a count</h3>
+          <p>Click a number in <strong>Sold</strong>, <strong>Stock</strong>, or <strong>Make Target</strong>. Type the new number and click out of the box to save. Select the right year before changing a Sold number.</p>
+          <p class="worked-example"><strong>Example</strong> You count 12 Small Brown Alpine jackets. Change Stock from 8 to 12. With a target of 10, the gap becomes 2, which means you’re two above target.</p>
+          <h3>4. Add a new line</h3>
+          <p>Click <strong>+ Add</strong>. Type or choose the product type, variety, colour, and size. Add the stock and make target, then click <strong>Add Line</strong>. New values become suggestions the next time you add a line.</p>
+          <p>Adding a line to Inventory does not always put it in Orders. Orders uses the product catalogue.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/inventory-add.png"><img src="assets/guide/inventory-add.png" alt="Add Inventory Line form filled with a sample Navy Alpine jacket" loading="lazy"></a><figcaption>Example: add Alpine in Navy, size S, with 5 in stock and a make target of 10.</figcaption></figure>
+        <div>
+          <h3>5. Discontinue an item you still have</h3>
+          <p>Click the pencil on the line. Choose <strong>Discontinue line</strong> for that size, or <strong>Discontinue colour</strong> for all active sizes of that colour in the same variety. The stock stays visible in Inventory, and that line is unavailable to order.</p>
+        </div>
+        <div>
+          <h3>6. Check what changed</h3>
+          <p>Click the pencil and open <strong>Line history</strong> to see recorded changes and dates. For recent additions across Inventory, open <strong>Logs</strong> and look under <strong>Recent inventory additions</strong>.</p>
+        </div>
+      </div>
+    </section>
+    <section class="guide-detail" id="rita-detail" aria-labelledby="rita-detail-title">
+      <h2 id="rita-detail-title"><img class="page-heading-icon" src="assets/icons/intake.png" alt=""> Rita · Accept, make, and check an order</h2>
+      <div class="guide-detail-grid">
+        <div>
+          <h3>1. Read and accept it</h3>
+          <p>Open <strong>Intake</strong> and find the order under <strong>Pending Orders</strong>. Check the name, quantities, ship date, and how it will ship. Click <strong>Accept</strong> when it’s right. Accepting locks the order quantities. Use <strong>Print</strong> on the accepted order if you need a paper copy.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/intake.png"><img src="assets/guide/intake.png" alt="Intake showing a sample order waiting for acceptance" loading="lazy"></a><figcaption>Pending Orders shows what Nikki has sent to Rita.</figcaption></figure>
+        <div>
+          <h3>2. Fill in the production worksheet</h3>
+          <p>Open <strong>Progress</strong>, find the accepted order, and click <strong>Production worksheet</strong>. Type the knitter and sewer names next to the correct size. Use <strong>Staff list</strong> to save names you’ll use again. Add any extra work or notes on the same row.</p>
+          <h3>3. Record passed checks and payments</h3>
+          <p>Use the <strong>Pencil</strong> to tick <strong>Qty</strong> only when every item in that row passes. For example, wait until all four Small jackets pass before ticking the row for four. After paying a worker, use a highlighter on their name. Use <strong>Erase</strong> or <strong>Undo</strong> to correct a mark. The worksheet saves your edits automatically.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/worksheet.png"><img src="assets/guide/worksheet.png" alt="Production worksheet with sample knitter and sewer names, quantity columns, and drawing tools" loading="lazy"></a><figcaption>The tick marks all 4 Small jackets as passed. The pink highlight marks the sample knitter as paid.</figcaption></figure>
+        <div>
+          <h3>4. Print a QC tag</h3>
+          <p>In <strong>Progress</strong>, click <strong>QC tag</strong> for the order. Hover over a line to preview its tag, then click it to lock the selection. Click <strong>Print QC tag</strong> and attach the filled-in tag to the item.</p>
+          <p><strong>QC means quality check.</strong> Use the tag to check the wool colour, knit, size, sewing, and lining. Mark <strong>Hold</strong> if a check fails and note what needs fixing.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/qc-tag.png"><img src="assets/guide/qc-tag.png" alt="QC tag with a list of order items on the left and the selected checklist on the right" loading="lazy"></a><figcaption>Click the item first, then print the tag shown on the right.</figcaption></figure>
+      </div>
+    </section>
+    <section class="guide-detail" id="shipping-detail" aria-labelledby="shipping-detail-title">
+      <h2 id="shipping-detail-title"><img class="page-heading-icon" src="assets/icons/shipping.png" alt=""> Rita · Pack and ship</h2>
+      <div class="guide-detail-grid">
+        <div>
+          <h3>1. Pack the right items</h3>
+          <p>Open <strong>Packaging</strong> and find the order. Count the bundles or items as you pack them. For the sample order, check for <strong>4 Small and 6 Medium</strong> Brown Alpine jackets. If the count is short, check what’s missing before marking it packed.</p>
+          <p>When the order is packed and ready to go, click <strong>Mark as Packed</strong>. It will appear in Shipping.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/packaging.png"><img src="assets/guide/packaging.png" alt="Packaging showing orders to package and orders already packed" loading="lazy"></a><figcaption>Move an order to Shipping only after packing is finished.</figcaption></figure>
+        <div>
+          <h3>2. Record the shipment</h3>
+          <p>Open <strong>Shipping</strong>, find the packed order, and choose the company carrying it. Enter its tracking number and the date it ships. Click <strong>Ship Order</strong> once it has been sent.</p>
+          <p class="worked-example"><strong>Example</strong> Choose DHL, enter the tracking number from the label, and use the date DHL picked up the order.</p>
+          <h3>3. Check it went through</h3>
+          <p>Look under <strong>Recently Shipped</strong>. Nikki can also see <strong>Shipped</strong> on the order in Activity.</p>
+        </div>
+        <figure class="guide-shot"><a href="assets/guide/shipping.png"><img src="assets/guide/shipping.png" alt="Shipping card showing a carrier selected, a sample tracking number and a Ship Order button" loading="lazy"></a><figcaption>Use the real tracking number from the shipping label when you ship an order.</figcaption></figure>
+      </div>
+    </section>
   </main>
 </body>
 </html>
