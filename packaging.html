@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mount Kiwi Packaging</title>
   <!-- Fixed CSS path -->
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3.3.1-heading-icons" />
   <style>
     /* Packaging-specific styles */
     .packaging-container {
@@ -75,11 +75,7 @@
       align-items: start;
       gap: 8px;
       padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
       margin-bottom: 10px;
-      background: #fff;
-      border-left: 4px solid #8aaee0; /* will be replaced per-order color */
     }
     .pkg-left {
       display: grid;
@@ -201,6 +197,34 @@
     /* Utility */
     .muted { color: #777; }
     .small { font-size: 0.85rem; }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -210,58 +234,26 @@
       <div class="logo">
         <img src="assets/icons/logo.png" alt="Mount Kiwi Logo">
       </div>
-      <h1>Mount Kiwi</h1>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
     </div>
 
     <!-- Center product nav (populated by navigation.js) -->
     <nav id="productNavigation" class="product-navigation"></nav>
 
     <!-- Right site nav -->
-    <nav class="site-nav">
-      <ul>
-        <li>
-          <a href="orders.html" class="orders-nav">
-            <img src="assets/icons/order.png" class="site-nav-icon" alt="Orders">
-            <span>Orders</span>
-          </a>
-        </li>
-        <li>
-          <a href="intake.html" class="intake-nav">
-            <img src="assets/icons/intake.png" class="site-nav-icon" alt="Intake">
-            <span>Intake</span>
-          </a>
-        </li>
-        <li>
-          <a href="progress.html" class="progress-nav">
-            <img src="assets/icons/progress.png" class="site-nav-icon" alt="Progress">
-            <span>Progress</span>
-          </a>
-        </li>
-        <li>
-          <a href="packaging.html" class="packaging-nav active">
-            <img src="assets/icons/packaging.png" class="site-nav-icon" alt="Packaging">
-            <span>Packaging</span>
-          </a>
-        </li>
-        <li>
-          <a href="shipping.html" class="shipping-nav">
-            <img src="assets/icons/shipping.png" class="site-nav-icon" alt="Shipping">
-            <span>Shipping</span>
-          </a>
-        </li>
-        <li>
-          <a href="analytics.html" class="analytics-nav">
-            <img src="assets/icons/analytics.png" class="site-nav-icon" alt="Analytics">
-            <span>Analytics</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
+    <nav class="site-nav" aria-label="Rita workspace">
+  <ul>
+    <li><a href="intake.html?v=3.3.1-workspaces" class="intake-nav" aria-label="Intake"><img src="assets/icons/intake.png" class="site-nav-icon" alt=""><span>Intake</span></a></li>
+    <li><a href="progress.html?v=3.3.1-workspaces" class="progress-nav" aria-label="Progress"><img src="assets/icons/progress.png" class="site-nav-icon" alt=""><span>Progress</span></a></li>
+    <li><a href="packaging.html?v=3.3.1-workspaces" class="packaging-nav active" aria-current="page" aria-label="Packaging"><img src="assets/icons/packaging.png" class="site-nav-icon" alt=""><span>Packaging</span></a></li>
+    <li><a href="shipping.html?v=3.3.1-workspaces" class="shipping-nav" aria-label="Shipping"><img src="assets/icons/shipping.png" class="site-nav-icon" alt=""><span>Shipping</span></a></li>
+  </ul>
+</nav>
   </header>
 
   <!-- Main content -->
   <main class="packaging-container">
-    <h1 style="color: var(--primary); margin-bottom: 30px;">📦 Rita's Packaging Dashboard</h1>
+    <h1 style="color: var(--primary); margin-bottom: 30px;"><img src="assets/icons/packaging.png" class="page-heading-icon" alt=""> Rita's Packaging Dashboard</h1>
     
     <!-- Statistics Summary -->
     <div id="stats-summary" class="stats-summary">
@@ -323,7 +315,7 @@
 
     <!-- Template (JS clones this) -->
     <template id="pkg-row-template">
-      <article class="pkg-row">
+      <article class="pkg-row order-entry-card">
         <div class="pkg-left">
           <h3 class="pkg-title">
             <span class="name">Order Name</span>
@@ -376,8 +368,9 @@
   </main>
 
   <script type="module">
-    import { subscribeAcceptedOrders, updatePackagingStatus, markAsPacked } from './js/order-model.js';
-    import { formatDateToNZ, timeSince, buildOrderColourClass } from './js/utils.js';
+    import './js/colour-utils.js';
+    import { subscribePackagingOrders, updatePackagingStatus, markAsPacked } from './js/order-model.js?v=3.3.1';
+    import { formatDateToNZ, getOrderItemLines, timeSince, orderColorClass } from './js/utils.js';
 
     // --- Stats Summary ----
     function updateStatsSummary({ pending, processing, packed }) {
@@ -400,12 +393,7 @@
 
       // Build sizes string like "S:1 M:0 L:2 XL:0"
       const sizes = line.sizes || {};
-      const order = ['S', 'M', 'L', 'XL', 'XXL'];
-      const parts = [];
-      for (const k of order) {
-        if (sizes[k] != null) parts.push(`${k}:${sizes[k]}`);
-      }
-      tdSizes.textContent = parts.join(' ');
+      tdSizes.textContent = Object.entries(sizes).map(([size, qty]) => size + ':' + qty).join(' ');
       tr.append(tdType, tdVar, tdColour, tdSizes);
       return tr;
     }
@@ -425,35 +413,51 @@
       const row = node.querySelector('.pkg-row');
 
       // Color class
-      const colorClass = buildOrderColourClass(order?.id || order?.orderId);
+      const colorClass = order.meta?.colorClass || orderColorClass(order.id || order.orderId);
       row.classList.add(colorClass);
 
       // Title fields
-      row.querySelector('.name').textContent = order.name || 'Unnamed Order';
-      row.querySelector('.id').textContent = `#${(order?.code || order?.orderId || '—')}`;
+      row.querySelector('.name').textContent = order.meta?.name || order.name || 'Unnamed Order';
+      row.querySelector('.id').textContent = `#${(order?.code || order?.orderId || order.id?.slice(-6) || '—')}`;
 
       // Meta fields
-      const acceptedAgo = timeSince(order?.acceptedTimestamp || order?.acceptedAt);
+      const acceptedAgo = timeSince(order.timestamps?.accepted || order.acceptedTimestamp || order.acceptedAt);
       row.querySelector('.accepted-ago').textContent = acceptedAgo || '—';
 
       // item-count: calculate total lines or total qty
-      const totalLines = Array.isArray(order?.lines) ? order.lines.length : 0;
-      row.querySelector('.item-count').textContent = String(totalLines);
+      const lines = Array.isArray(order.lines) && order.lines.length ? order.lines : (() => {
+        const groups = new Map();
+        for (const item of getOrderItemLines(order.items)) {
+          if (!groups.has(item.name)) {
+            groups.set(item.name, { type: item.product, variety: item.variety, colour: item.colour, sizes: Object.create(null) });
+          }
+          const sizes = groups.get(item.name).sizes;
+          const size = item.size || 'Qty';
+          sizes[size] = (sizes[size] || 0) + item.qty;
+        }
+        return [...groups.values()];
+      })();
+      row.querySelector('.item-count').textContent = String(lines.length);
 
       // due date
-      row.querySelector('.due-date').textContent = formatDateToNZ(order?.dueDate) || '—';
+      row.querySelector('.due-date').textContent = formatDateToNZ(order.meta?.shipDate || order.dueDate) || '—';
 
       // badges for who & method
       const badges = row.querySelectorAll('.badge');
-      if (badges[0]) badges[0].textContent = order?.submittedBy || 'Nikki';
-      if (badges[1]) badges[1].textContent = order?.method || 'AIR';
+      if (badges[0]) badges[0].textContent = order.meta?.submittedBy || order.submittedBy || '—';
+      if (badges[1]) badges[1].textContent = order.meta?.shipMethod || order.method || '—';
 
       // notes
       row.querySelector('.notes-text').textContent = order?.notes || '—';
 
       // details table
       const tbody = row.querySelector('.lines-body');
-      fillLinesTable(tbody, order?.lines || []);
+      fillLinesTable(tbody, lines);
+
+      // Packed orders remain printable while awaiting shipment.
+      if (order.packagingStatus === 'packed') {
+        row.querySelectorAll('.btn-start, .btn-hold, .btn-packed').forEach(button => { button.disabled = true; });
+      }
 
       // Buttons
       row.querySelector('.btn-start')?.addEventListener('click', async () => {
@@ -503,6 +507,11 @@
     const filterSel = document.getElementById('filter-packaging');
     let currentData = [];
 
+    function acceptedTime(order) {
+      const time = order.timestamps?.accepted || order.acceptedTimestamp || order.acceptedAt;
+      return time?.toMillis?.() ?? (new Date(time || 0).getTime() || 0);
+    }
+
     function applySortFilter() {
       let data = [...currentData];
 
@@ -515,11 +524,11 @@
       // Sort
       const s = (sortSel.value || 'date').toLowerCase();
       if (s === 'date') {
-        data.sort((a, b) => (a?.acceptedTimestamp || 0) - (b?.acceptedTimestamp || 0));
+        data.sort((a, b) => acceptedTime(a) - acceptedTime(b));
       } else if (s === 'priority') {
         data.sort((a, b) => (b?.priority || 0) - (a?.priority || 0));
       } else if (s === 'name') {
-        data.sort((a, b) => (a?.name || '').localeCompare(b?.name || ''));
+        data.sort((a, b) => (a.meta?.name || a.name || '').localeCompare(b.meta?.name || b.name || ''));
       }
 
       renderPackagingLists(data);
@@ -528,12 +537,12 @@
     sortSel.addEventListener('change', applySortFilter);
     filterSel.addEventListener('change', applySortFilter);
 
-    // --- Live subscription to ACCEPTED orders (intake -> packaging) ---
+    // Keep completed, unshipped packed orders visible alongside active work.
     let unsubscribe = null;
     function wireLiveData() {
       if (unsubscribe) unsubscribe();
 
-      unsubscribe = subscribeAcceptedOrders((list = []) => {
+      unsubscribe = subscribePackagingOrders((list = []) => {
         // Update stats summary
         const stats = {
           pending: list.filter(o => (o?.packagingStatus || 'pending') === 'pending').length,

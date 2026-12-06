@@ -6,7 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/png" href="favicon.ico">
   <title>Mount Kiwi Orders</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3.3.1-inventory-header" />
+  <link rel="stylesheet" href="css/preorder-overlay.css?v=3.3.1-setup-icon" />
 </head>
 <body data-page="orders">
   <!-- Header -->
@@ -15,63 +16,62 @@
       <div class="logo">
         <img src="assets/icons/logo.png" alt="Mount Kiwi Logo">
       </div>
-      <h1>Mount Kiwi</h1>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
     </div>
 
-    <!-- Center product nav (populated by navigation.js) -->
-    <nav id="productNavigation" class="product-navigation"></nav>
-
     <!-- Right site nav -->
-    <nav class="site-nav">
-      <ul>
-        <li>
-          <a href="orders.html" class="orders-nav active">
-            <img src="assets/icons/order.png" alt="Orders" class="site-nav-icon">
-            <span>Orders</span>
-          </a>
-        </li>
-        <li>
-          <a href="intake.html" class="intake-nav">
-            <img src="assets/icons/intake.png" alt="Intake" class="site-nav-icon">
-            <span>Intake</span>
-          </a>
-        </li>
-        <li>
-          <a href="progress.html" class="progress-nav">
-            <img src="assets/icons/progress.png" alt="Progress" class="site-nav-icon">
-            <span>Progress</span>
-          </a>
-        </li>
-        <li>
-          <a href="packaging.html" class="packaging-nav">
-            <img src="assets/icons/packaging.png" alt="Packaging" class="site-nav-icon">
-            <span>Packaging</span>
-          </a>
-        </li>
-        <li>
-          <a href="shipping.html" class="shipping-nav">
-            <img src="assets/icons/shipping.png" alt="Shipping" class="site-nav-icon">
-            <span>Shipping</span>
-          </a>
-        </li>
-        <li>
-          <a href="analytics.html" class="analytics-nav">
-            <img src="assets/icons/analytics.png" alt="Analytics" class="site-nav-icon">
-            <span>Analytics</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
+    <nav class="site-nav" aria-label="Nikki workspace">
+  <ul>
+    <li><a href="orders.html?v=3.3.1-workspaces" class="orders-nav active" aria-current="page" aria-label="Orders"><img src="assets/icons/order.png" class="site-nav-icon" alt=""><span>Orders</span></a></li>
+    <li><a href="analytics.html?v=3.3.1-order-activity" class="analytics-nav" aria-label="Activity"><img src="assets/icons/analytics.png" class="site-nav-icon" alt=""><span>Activity</span></a></li>
+    <li><a href="inventory.html?v=3.3.1-workspaces" class="inventory-nav" aria-label="Inventory"><img src="assets/icons/inventory.png" alt="Inventory" class="site-nav-icon"><span>Inventory</span></a></li>
+    <li><a href="logs.html?v=3.3.1-workspaces" class="logs-nav" aria-label="Logs"><img src="assets/icons/logs.png" alt="Logs" class="site-nav-icon"><span>Logs</span></a></li>
+  </ul>
+</nav>
   </header>
 
+  <main id="order-setup">
+    <h1><img src="assets/icons/order.png" class="page-heading-icon" width="32" height="32" alt=""> Order Setup</h1>
+    <form id="osu-form" novalidate>
+      <div class="osu-grid">
+        <label for="osu-order-date">
+          <span>Order Date</span>
+          <input id="osu-order-date" type="text" readonly>
+        </label>
+        <div class="setup-form-field">
+          <span id="osu-method-label">Shipment Type</span>
+          <div class="ship-method-buttons" role="group" aria-labelledby="osu-method-label">
+            <button type="button" class="ship-method-btn" data-method="AIR" aria-pressed="false">AIR</button>
+            <button type="button" class="ship-method-btn" data-method="SEA" aria-pressed="false">SEA</button>
+          </div>
+        </div>
+        <label for="osu-ship-date">
+          <span>Shipment Date</span>
+          <input id="osu-ship-date" type="date" required>
+        </label>
+        <label for="osu-name">
+          <span>Order Name (optional)</span>
+          <input id="osu-name" type="text" placeholder="e.g. Nikki — Sept export">
+        </label>
+      </div>
+      <button type="submit" id="osu-start" class="osu-btn primary" disabled>New Order</button>
+    </form>
+    <section class="osu-live" aria-labelledby="live-orders-title">
+      <h2 id="live-orders-title">Live Orders</h2>
+      <div id="osu-pending-list" class="osu-pending">Loading…</div>
+    </section>
+  </main>
+
+  <nav id="productNavigation" class="product-navigation" aria-label="Product categories"></nav>
+
   <!-- Status area -->
-  <div id="statusArea">
+  <div id="statusArea" class="order-status-bar" tabindex="-1" aria-label="Order summary">
     <div id="statusMeta" class="status-meta">
       <!-- filled by orders-ui.js -->
     </div>
     <div class="status-counts">
-      <span id="orderItemCount">0 items</span>
-      <span id="orderLineCount">0 lines</span>
+      <span id="orderItemCount" data-order-items>0 items</span>
+      <span id="orderLineCount" data-order-lines>0 lines</span>
     </div>
   </div>
 
@@ -113,11 +113,38 @@
       </div>
     </div>
   </div>
-
-  <!-- Bootstrap the Orders page and dynamically create the pre-order overlay -->
+  <template id="rita-order-nav">
+    <nav class="site-nav" aria-label="Rita workspace">
+  <ul>
+    <li><a href="intake.html?v=3.3.1-workspaces" class="intake-nav active" aria-current="page" aria-label="Intake"><img src="assets/icons/intake.png" class="site-nav-icon" alt=""><span>Intake</span></a></li>
+    <li><a href="progress.html?v=3.3.1-workspaces" class="progress-nav" aria-label="Progress"><img src="assets/icons/progress.png" class="site-nav-icon" alt=""><span>Progress</span></a></li>
+    <li><a href="packaging.html?v=3.3.1-workspaces" class="packaging-nav" aria-label="Packaging"><img src="assets/icons/packaging.png" class="site-nav-icon" alt=""><span>Packaging</span></a></li>
+    <li><a href="shipping.html?v=3.3.1-workspaces" class="shipping-nav" aria-label="Shipping"><img src="assets/icons/shipping.png" class="site-nav-icon" alt=""><span>Shipping</span></a></li>
+  </ul>
+</nav>
+  </template>
   <script type="module">
-    import { initOrdersPage } from './js/orders-ui.js';
-    initOrdersPage();
+    import { initOrdersPage } from './js/orders-ui.js?v=3.3.1-live';
+    import { getOrder } from './js/order-model.js?v=3.3.1-workspaces';
+
+    const intakeOrder = new URLSearchParams(location.search).get('intake-order');
+    if (intakeOrder) {
+      const setup = document.getElementById('order-setup');
+      setup.hidden = true;
+      document.querySelector('.site-nav').replaceWith(document.getElementById('rita-order-nav').content.cloneNode(true));
+      try {
+        const order = await getOrder(intakeOrder);
+        if (!order || !['accepted', 'processing', 'completed', 'shipped'].includes(order.status)) {
+          throw new Error('This order is unavailable for viewing from Intake.');
+        }
+        initOrdersPage({ ...order, isViewOnly: true });
+      } catch (error) {
+        setup.hidden = false;
+        setup.textContent = error.message || 'Could not load this order.';
+      }
+    } else {
+      initOrdersPage();
+    }
   </script>
 </body>
 </html>

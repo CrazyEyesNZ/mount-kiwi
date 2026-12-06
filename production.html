@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.css?v=3.3.1">
+  <link rel="stylesheet" href="css/production.css?v=3.3.1">
+  <title>Mount Kiwi Production Worksheet</title>
+</head>
+<body data-page="production">
+  <header>
+    <div class="header-left">
+      <div class="logo">
+        <img src="assets/icons/logo.png" alt="Mount Kiwi Logo" />
+      </div>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
+    </div>
+
+    <!-- Top navigation -->
+    <nav class="site-nav">
+  <ul>
+    <li><a href="orders.html?v=3.3.1" class="orders-nav" aria-label="Orders"><img src="assets/icons/order.png" class="site-nav-icon" alt=""><span>Orders</span></a></li>
+    <li><a href="intake.html?v=3.3.1" class="intake-nav" aria-label="Intake"><img src="assets/icons/intake.png" class="site-nav-icon" alt=""><span>Intake</span></a></li>
+    <li><a href="progress.html?v=3.3.1" class="progress-nav" aria-label="Progress"><img src="assets/icons/progress.png" class="site-nav-icon" alt=""><span>Progress</span></a></li>
+    <li><a href="packaging.html?v=3.3.1" class="packaging-nav" aria-label="Packaging"><img src="assets/icons/packaging.png" class="site-nav-icon" alt=""><span>Packaging</span></a></li>
+    <li><a href="shipping.html?v=3.3.1" class="shipping-nav" aria-label="Shipping"><img src="assets/icons/shipping.png" class="site-nav-icon" alt=""><span>Shipping</span></a></li>
+    <li><a href="analytics.html?v=3.3.1" class="analytics-nav" aria-label="Analytics"><img src="assets/icons/analytics.png" class="site-nav-icon" alt=""><span>Analytics</span></a></li>
+    <li><a href="inventory.html?v=3.3.1" class="inventory-nav" aria-label="Inventory"><img src="assets/icons/inventory.png" alt="Inventory" class="site-nav-icon"><span>Inventory</span></a></li>
+    <li><a href="logs.html?v=3.3.1" class="logs-nav" aria-label="Logs"><img src="assets/icons/logs.png" alt="Logs" class="site-nav-icon"><span>Logs</span></a></li>
+  </ul>
+</nav>
+  </header>
+  <main>
+    <p><a id="worksheet-link" href="progress.html?v=3.3.1">Open in Progress</a></p>
+  </main>
+  <script>
+    const url = new URL('progress.html', location.href);
+    url.searchParams.set('v', '3.3.1');
+    const order = new URLSearchParams(location.search).get('order');
+    if (order) url.searchParams.set('order', order);
+    document.getElementById('worksheet-link').href = url;
+    location.replace(url);
+  </script>
+</body>
+</html>

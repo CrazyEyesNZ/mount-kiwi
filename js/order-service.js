@@ -53,9 +53,15 @@ export function getCurrentOrder() {
 /**
  * Set product metadata for order rendering
  * @param {Object} metadata - Object with product information
+ * @param {Array} products - Array of products to determine display order
  */
-export function setProductMetadata(metadata) {
+export function setProductMetadata(metadata, products) {
   productMetadata = metadata;
+  
+  // Store product order for sorting in Current Order panel
+  if (Array.isArray(products)) {
+    productOrder = products.map(p => p.id);
+  }
 }
 
 /**
@@ -129,80 +135,81 @@ export function addToOrder(key, qty) {
 }
 
 /**
- * Remove an order line entirely
- * @param {string} key
- */
-export function removeFromOrder(key) {
-  if (currentOrder[key] != null) {
-    delete currentOrder[key];
-    clearInputField(key);
-    cleanupOrder();
-    persistState();
-    updateOrderUI();
-    renderCurrentOrder();
-    document.dispatchEvent(new CustomEvent('orderUpdated'));
-  }
-}
-
-/**
  * Remove multiple order lines
  * @param {Array<string>} keys
  */
 export function removeFromOrderMultiple(keys) {
   let hasChanges = false;
-  keys.forEach(key => {
+
+  (keys || []).forEach((key) => {
+    if (!key) return;
+
     if (currentOrder[key] != null) {
       delete currentOrder[key];
-      clearInputField(key);
       hasChanges = true;
     }
+
+    // Always attempt to clear the UI field even if state already removed
+    clearInputField(key);
   });
-  
+
   if (hasChanges) {
     cleanupOrder();
     persistState();
     updateOrderUI();
     renderCurrentOrder();
-    document.dispatchEvent(new CustomEvent('orderUpdated'));
   }
+
+  // Repaint even if only the UI was stale.
+  document.dispatchEvent(new CustomEvent('orderUpdated'));
 }
+
 
 /**
  * Clear the corresponding input field in the product panel
  * @param {string} key - Order key in format "productId|variety|colour|size"
  */
 function clearInputField(key) {
-  const [productId, variety, colour, size] = key.split("|");
-  
-  // Find the corresponding input field
-  const section = document.querySelector(`[data-product-id="${productId}"]`);
+  if (!key) return;
+
+  // 1) Fast path: exact match via data-key (most reliable)
+  const direct = document.querySelector(`.size-input[data-key="${CSS.escape(key)}"]`);
+  if (direct) {
+    direct.value = '0';
+    direct.classList.remove('has-value');
+    direct.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+
+  // 2) Fallback: try to locate by parsing the 4-part key
+  const [productId, varietyRaw, colourRaw, sizeRaw] = String(key).split('|');
+  const variety = (varietyRaw || '').trim();
+  const colour  = (colourRaw  || '').trim();
+  const size    = (sizeRaw    || '').trim();
+
+  if (!productId || !variety || !colour || !size) return;
+
+  const section = document.querySelector(`[data-product-id="${CSS.escape(productId)}"]`);
   if (!section) return;
-  
-  // Find the row that matches this variety and colour
+
   const rows = section.querySelectorAll('.colour-row');
   for (const row of rows) {
     const varietyEl = row.querySelector('.variety-name');
-    const colourEl = row.querySelector('.colour-text');
-    
+    const colourEl  = row.querySelector('.colour-text');
     if (!varietyEl || !colourEl) continue;
-    
-    const rowVariety = varietyEl.textContent.trim();
-    const rowColour = colourEl.textContent.trim();
-    
-    if (rowVariety === variety && rowColour === colour) {
-      // Find the input for this size and reset it to 0
-      const input = row.querySelector(`input[data-size="${size}"]`);
+
+    if (varietyEl.textContent.trim() === variety && colourEl.textContent.trim() === colour) {
+      const input = row.querySelector(`.size-input[data-size="${CSS.escape(size)}"]`);
       if (input) {
-        input.value = 0;
-        // FIX: Remove the green styling class when value is 0
+        input.value = '0';
         input.classList.remove('has-value');
-        // Also dispatch input event to trigger any other listeners
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
       break;
     }
   }
 }
+
 
 /**
  * Compute total items (sum of quantities)
@@ -213,35 +220,34 @@ function getItemCount() {
 }
 
 /**
- * Compute total lines (distinct keys)
- * @returns {number}
- */
-function getLineCount() {
-  return Object.keys(currentOrder).length;
-}
-
-/**
- * Update the order summary UI (#orderItemCount, #orderLineCount)
+ * Update order counts UI.
+ * IMPORTANT: Do NOT update the main Orders page header counts here.
+ * Those are owned by orders-ui.js (collectOrderData → updateCounts), which uses the correct
+ * definition of "lines" (product|variety|colour).
+ *
+ * This function only updates counts inside the Current Order panel (if present).
  */
 function updateOrderUI() {
   const itemCt = getItemCount();
-  const lineCt = getLineCount();
-  
-  // Update status area counts only - don't replace entire statusArea
-  const statusCounts = document.querySelector("#statusArea .status-counts");
-  if (statusCounts) {
-    statusCounts.innerHTML = `
-      <span id="orderItemCount">${itemCt} items</span>
-      <span id="orderLineCount">${lineCt} lines</span>
-    `;
+
+  // Count "lines" the same way Current Order is grouped (product|variety|colour),
+  // but ONLY for the Current Order panel display (not the main header).
+  const lineSet = new Set();
+  for (const [key, qty] of Object.entries(currentOrder)) {
+    if ((qty || 0) <= 0) continue;
+    const parts = String(key).split("|");
+    if (parts.length < 3) continue;
+    lineSet.add(parts.slice(0, 3).join("|")); // productId|variety|colour
   }
-  
-  // Update the counts in the current order panel
+  const lineCt = lineSet.size;
+
+  // Update only counts within the current order panel (if you use them there)
   const itemEl = document.querySelector("#currentOrder #orderItemCount");
   const lineEl = document.querySelector("#currentOrder #orderLineCount");
-  if (itemEl) itemEl.textContent = `${itemCt} items`;
-  if (lineEl) lineEl.textContent = `${lineCt} lines`;
+  if (itemEl) itemEl.textContent = `${itemCt} ${itemCt === 1 ? 'item' : 'items'}`;
+  if (lineEl) lineEl.textContent = `${lineCt} ${lineCt === 1 ? 'line' : 'lines'}`;
 }
+
 
 /**
  * Render the current order grouped by product type
@@ -250,16 +256,16 @@ function renderCurrentOrder() {
   const orderPanel = document.getElementById("currentOrder");
   if (!orderPanel) return;
 
-  // Keep existing header wrapper (contains h2 + submit button) + success messages
-  const headerWrapper = orderPanel.querySelector("div:first-child"); // The flex div containing h2 + button
+  // Keep existing header wrapper (contains h2 + button) + success messages
+  const headerWrapper   = orderPanel.querySelector("div:first-child"); // flex div with h2 + button
   const successMessages = orderPanel.querySelector("#successMessages");
-  
+
   // Only render positive-qty lines
   const activeItems = Object.entries(currentOrder).filter(([k, q]) => q > 0);
 
   // Clear and rebuild, but preserve header and success messages
   orderPanel.innerHTML = "";
-  if (headerWrapper) orderPanel.appendChild(headerWrapper);
+  if (headerWrapper)   orderPanel.appendChild(headerWrapper);
   if (successMessages) orderPanel.appendChild(successMessages);
 
   if (activeItems.length === 0) {
@@ -278,7 +284,7 @@ function renderCurrentOrder() {
     const product = productMetadata[productId];
     if (!product) continue;
 
-    const productType = product.type || product.productType || productId;
+    const productType = product.type || product.productType || productId;  // "Product Type"
     const itemKey = `${variety}|${colour}`;
 
     if (!grouped[productType]) {
@@ -303,21 +309,23 @@ function renderCurrentOrder() {
       };
     }
 
-    grouped[productType].items[itemKey].sizes[size] = qty;
+    grouped[productType].items[itemKey].sizes[size] =
+      (grouped[productType].items[itemKey].sizes[size] || 0) + qty;
     grouped[productType].items[itemKey].keys.push(key);
 
     grouped[productType].sizeTotals[size] =
       (grouped[productType].sizeTotals[size] || 0) + qty;
   }
 
-  // sort product types by left-panel order, then alpha
-  const sortedProductTypes = Object.entries(grouped)
-    .sort(([, a], [, b]) => {
-      const ao = typeof a.productOrder === 'number' ? a.productOrder : 999;
-      const bo = typeof b.productOrder === 'number' ? b.productOrder : 999;
-      return ao === bo ? (a.productId || '').localeCompare(b.productId || '') : ao - bo;
-    });
+  // Sort product types by left-panel order first (if present), then alphabetically by product type
+  const sortedProductTypes = Object.entries(grouped).sort(([typeA, a], [typeB, b]) => {
+    const ao = Number.isFinite(a.productOrder) ? a.productOrder : 999;
+    const bo = Number.isFinite(b.productOrder) ? b.productOrder : 999;
+    if (ao !== bo) return ao - bo;
+    return String(typeA).localeCompare(String(typeB), undefined, { sensitivity: "base" });
+  });
 
+  // Stable size ordering (unchanged)
   const sizeOrder = { 'One Size':0,'S':1,'S/M':1.5,'M':2,'L':3,'XL':4,'XXL':5,'3XL':6,'4XL':7,'5XL':8 };
 
   // ---- render groups ----
@@ -345,10 +353,12 @@ function renderCurrentOrder() {
     `;
     groupSection.appendChild(groupHeader);
 
-    // FIXED: lines under this product - sort varieties alphabetically
-    const sortedItems = Object.values(data.items).sort((a, b) => 
-      a.variety.localeCompare(b.variety)
-    );
+    // Sort lines under this product by Variety, then Colour
+    const sortedItems = Object.values(data.items).sort((a, b) => {
+      const v = a.variety.localeCompare(b.variety, undefined, { sensitivity: 'base' });
+      if (v !== 0) return v;
+      return a.colour.localeCompare(b.colour, undefined, { sensitivity: 'base' });
+    });
 
     for (const itemData of sortedItems) {
       const itemEl = document.createElement("div");
@@ -362,7 +372,6 @@ function renderCurrentOrder() {
 
       const itemTotal = Object.values(itemData.sizes).reduce((s, n) => s + n, 0);
 
-      // FIXED: Use currentViewOnlyMode instead of viewOnlyMode
       itemEl.innerHTML = `
         <div class="item-details">
           <span class="item-name">${itemData.variety} - ${itemData.colour}: ${sizeList}</span>
@@ -405,14 +414,11 @@ function renderCurrentOrder() {
 
       const productPanel = document.getElementById("productPanel");
       if (productPanel) {
-        const panelRect = productPanel.getBoundingClientRect();
+        const panelRect  = productPanel.getBoundingClientRect();
         const targetRect = section.getBoundingClientRect();
-        const scrollTop = productPanel.scrollTop + targetRect.top - panelRect.top - 10;
+        const scrollTop  = productPanel.scrollTop + targetRect.top - panelRect.top - 10;
 
-        productPanel.scrollTo({
-          top: scrollTop,
-          behavior: "smooth"
-        });
+        productPanel.scrollTo({ top: scrollTop, behavior: "smooth" });
       } else {
         section.scrollIntoView({ behavior: "smooth", block: "start" });
       }
@@ -420,6 +426,7 @@ function renderCurrentOrder() {
     orderPanel.dataset.hasClickHandler = "true";
   }
 }
+
 
 /**
  * Add CSS styles for the current order display
@@ -438,7 +445,7 @@ function addOrderStyles() {
     
     .order-group-header {
       background: var(--secondary);
-      color: white;
+      colour: white;
       padding: 6px 12px;
       font-size: 0.8rem;
       font-weight: 600;
@@ -490,14 +497,14 @@ function addOrderStyles() {
     .item-total {
       font-size: 0.9rem;
       font-weight: 600;
-      color: var(--text);
+      colour: var(--text);
       min-width: 20px;
       text-align: right;
     }
     
     .remove-item-group {
       background: #dc3545;
-      color: white;
+      colour: white;
       border: none;
       border-radius: 50%;
       width: 20px;

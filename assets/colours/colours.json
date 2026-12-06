@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "basePath": "assets/colours/",
+  "colours": [
+    { "value": "50 SHADES", "label": "50 Shades", "swatch": "50shades.png" },
+    { "value": "6510 BLUE", "label": "(65-10) Blue", "swatch": "6510blue.png" },
+
+    { "value": "AQUA", "label": "Aqua", "swatch": "aqua.png" },
+    { "value": "BASE", "label": "Base", "swatch": "base.png" },
+    { "value": "BERRY", "label": "Berry", "swatch": "berry.png" },
+    { "value": "BLACK", "label": "Black", "swatch": "black.png" },
+    { "value": "BLACK/GREY", "label": "Black/Grey", "swatch": "blackgrey.png" },
+
+    { "value": "BLUE", "label": "Blue", "swatch": "blue.png" },
+    { "value": "BLUE NEW", "label": "Blue New", "swatch": "bluenew.png" },
+
+    { "value": "BROWN", "label": "Brown", "swatch": "brown.png" },
+    { "value": "BROWN MIX", "label": "Brown Mix", "swatch": "brownmix.png" },
+    { "value": "BURNT ORANGE", "label": "Burnt Orange", "swatch": "burntorange.png" },
+
+    { "value": "CHAI", "label": "Chai", "swatch": "chai.png" },
+
+    { "value": "CHAR/BROWN", "label": "Char/Brown", "swatch": "charbrown.png" },
+    { "value": "CHAR/GREY", "label": "Char/Grey", "swatch": "chargrey.png" },
+
+    { "value": "CHARCOAL", "label": "Charcoal", "swatch": "charcoal.png" },
+    { "value": "CHARCOAL/BLACK", "label": "Charcoal/Black", "swatch": "charcoalblack.png" },
+    { "value": "CHARCOAL/FOREST", "label": "Charcoal/Forest", "swatch": "charcoalforest.png" },
+    { "value": "CHARCOAL/GREY", "label": "Charcoal/Grey", "swatch": "charcoalgrey.png" },
+    { "value": "CHARCOAL/TEAL", "label": "Charcoal/Teal", "swatch": "charcoalteal.png" },
+
+    { "value": "CHERRY", "label": "Cherry", "swatch": "cherry.png" },
+    { "value": "CREAM", "label": "Cream", "swatch": "cream.png" },
+
+    { "value": "DARK BROWN", "label": "Dark Brown", "swatch": "darkbrown.png" },
+    { "value": "DARK NAT BROWN", "label": "Dark Nat Brown", "swatch": "darknatbrown.png" },
+    { "value": "DARK NATURAL", "label": "Dark Natural", "swatch": "darknatural.png" },
+
+    { "value": "DENIM", "label": "Denim", "swatch": "denim.png" },
+
+    { "value": "FOREST", "label": "Forest", "swatch": "forest.png" },
+    { "value": "FOREST GREEN", "label": "Forest Green", "swatch": "forestgreen.png" },
+
+    { "value": "GREEN", "label": "Green", "swatch": "green.png" },
+    { "value": "GREEN/GREY", "label": "Green/Grey", "swatch": "greengrey.png" },
+
+    { "value": "GREY", "label": "Grey", "swatch": "grey.png" },
+
+    { "value": "MAROON/GREY", "label": "Maroon/Grey", "swatch": "maroongrey.png" },
+
+    { "value": "MIXED", "label": "Mixed", "swatch": "mixed.png" },
+    { "value": "MULTI", "label": "Multi", "swatch": "multi.png" },
+
+    { "value": "NATURAL BROWN", "label": "Natural Brown", "swatch": "naturalbrown.png" },
+
+    { "value": "NAVY", "label": "Navy", "swatch": "navy.png" },
+    { "value": "NAVY/GREY", "label": "Navy/Grey", "swatch": "NavyGrey.png" },
+    { "value": "NAVY MIX", "label": "Navy Mix", "swatch": "navymix.png" },
+
+    { "value": "NEW GREEN", "label": "New Green", "swatch": "newgreen.png" },
+    { "value": "NEW ORANGE", "label": "New Orange", "swatch": "neworange.png" },
+
+    { "value": "OAT", "label": "Oat", "swatch": "oat.png" },
+    { "value": "OCEAN", "label": "Ocean", "swatch": "ocean.png" },
+    { "value": "OLIVE", "label": "Olive", "swatch": "olive.png" },
+    { "value": "ORANGE", "label": "Orange", "swatch": "orange.png" },
+
+    { "value": "PETROL", "label": "Petrol", "swatch": "petrol.png" },
+    { "value": "PLUM", "label": "Plum", "swatch": "plum.png" },
+    { "value": "RUST", "label": "Rust", "swatch": "rust.png" }
+  ]
+}

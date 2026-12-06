@@ -1,0 +1,188 @@
+/* Shared styles for order selection and cards. */
+#order-setup {
+  width: min(820px, 100%);
+  margin-inline: auto;
+  padding: 20px;
+}
+
+#order-setup h1 { display: flex; align-items: center; gap: 8px; color: var(--primary); margin-bottom: 14px; }
+
+#osu-form {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+#osu-form .osu-grid { margin-top: 0; }
+#osu-form .setup-form-field { display: flex; flex-direction: column; font-size: .9rem; }
+#osu-form .ship-method-btn { flex: 1; }
+#osu-form #osu-start { margin-top: 8px; }
+#order-setup .osu-live, #order-setup .osu-pending { overflow: visible; }
+#order-setup .osu-pending { padding-right: 0; }
+#order-setup .osu-live h2 { margin-bottom: 8px; }
+body[data-page="orders"]:not([data-order-editor]) > :is(#productNavigation, #statusArea, .app-container) { display: none; }
+  
+.osu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 10px 0 6px;
+}
+
+.osu-grid label {
+  display: flex;
+  flex-direction: column;
+  font-size: .9rem;
+}
+
+.osu-grid input,
+.osu-grid select {
+  padding: 8px;
+  border: 1px solid var(--border, #d3d3d3);
+  border-radius: 8px;
+  font-size: .95rem;
+  font-family: inherit;
+}
+
+.osu-grid input[type="date"]::-webkit-datetime-edit {
+  font: inherit;
+}
+
+.ship-method-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.ship-method-btn {
+  padding: 6px 10px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #f1f1f1;
+}
+
+.ship-method-btn.active {
+  background: #8b7355;
+  color: #fff;
+}
+
+.osu-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: none;
+  background: #8b7355;
+  color: #fff;
+  cursor: pointer;
+  font-size: .85rem;
+  transition: all .2s ease;
+}
+
+.osu-btn:hover {
+  background: #4e4035;
+}
+
+.osu-btn.danger {
+  background: #b14d4d;
+}
+
+.osu-btn.danger:hover {
+  background: #7e2b2b;
+}
+
+.osu-btn.locked {
+  background: #6c757d !important;
+  color: #fff !important;
+  cursor: not-allowed !important;
+  opacity: .8 !important;
+}
+
+.osu-divider {
+  height: 1px;
+  background: var(--border, #e2e2e2);
+  margin: 16px 0;
+}
+
+.osu-live {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.osu-pending {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.osu-pending-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--border, #e2e2e2);
+  border-radius: 10px;
+  padding: 10px;
+  background: #fff;
+}
+
+.osu-pending-item strong {
+  font-weight: 600;
+}
+
+/* Left border palette */
+.mk-left-red    { border-left: 4px solid #e03131; }
+.mk-left-blue   { border-left: 4px solid #1c7ed6; }
+.mk-left-green  { border-left: 4px solid #2b8a3e; }
+.mk-left-yellow { border-left: 4px solid #e0a800; }
+.mk-left-orange { border-left: 4px solid #f76707; }
+.mk-left-purple { border-left: 4px solid #7048e8; }
+.mk-left-teal   { border-left: 4px solid #0ca678; }
+.mk-left-pink   { border-left: 4px solid #d6336c; }
+.mk-left-brown  { border-left: 4px solid #795548; }
+.mk-left-cyan   { border-left: 4px solid #1098ad; }
+.mk-left-lime   { border-left: 4px solid #82c91e; }
+.mk-left-indigo { border-left: 4px solid #4c6ef5; }
+.mk-left-coral  { border-left: 4px solid #ff6b6b; }
+.mk-left-violet { border-left: 4px solid #9775fa; }
+.mk-left-mint   { border-left: 4px solid #20c997; }
+.mk-left-mustard  { border-left: 4px solid #d4a017; }
+.mk-left-burgundy { border-left: 4px solid #800020; }
+.mk-left-navy     { border-left: 4px solid #000080; }
+.mk-left-sage     { border-left: 4px solid #87ae73; }
+.mk-left-slate    { border-left: 4px solid #708090; }
+
+/* Base card – keep white but allow tint to override */
+.osu-pending .osu-pending-item { background: #fff; border-left: 4px solid transparent; }
+
+/* Per-colour border is already defined in your CSS.
+   Now add a soft tint like Intake does. */
+.osu-pending .osu-pending-item.mk-left-red    { background: linear-gradient(90deg, rgba(224,49,49,.08),  #fff); }
+.osu-pending .osu-pending-item.mk-left-blue   { background: linear-gradient(90deg, rgba(28,126,214,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-green  { background: linear-gradient(90deg, rgba(43,138,62,.08),  #fff); }
+.osu-pending .osu-pending-item.mk-left-yellow { background: linear-gradient(90deg, rgba(224,168,0,.08),  #fff); }
+.osu-pending .osu-pending-item.mk-left-orange { background: linear-gradient(90deg, rgba(247,103,7,.08),  #fff); }
+.osu-pending .osu-pending-item.mk-left-purple { background: linear-gradient(90deg, rgba(112,72,232,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-teal   { background: linear-gradient(90deg, rgba(12,166,120,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-pink   { background: linear-gradient(90deg, rgba(214,51,108,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-brown  { background: linear-gradient(90deg, rgba(121,85,72,.08),  #fff); }
+.osu-pending .osu-pending-item.mk-left-cyan   { background: linear-gradient(90deg, rgba(16,152,173,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-lime   { background: linear-gradient(90deg, rgba(130,201,30,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-indigo { background: linear-gradient(90deg, rgba(76,110,245,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-coral  { background: linear-gradient(90deg, rgba(255,107,107,.10), #fff); }
+.osu-pending .osu-pending-item.mk-left-violet { background: linear-gradient(90deg, rgba(151,117,250,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-mint   { background: linear-gradient(90deg, rgba(32,201,151,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-mustard  { background: linear-gradient(90deg, rgba(212,160,23,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-burgundy { background: linear-gradient(90deg, rgba(128,0,32,.08),   #fff); }
+.osu-pending .osu-pending-item.mk-left-navy     { background: linear-gradient(90deg, rgba(0,0,128,.08),     #fff); }
+.osu-pending .osu-pending-item.mk-left-sage     { background: linear-gradient(90deg, rgba(135,174,115,.08), #fff); }
+.osu-pending .osu-pending-item.mk-left-slate    { background: linear-gradient(90deg, rgba(112,128,144,.08), #fff); }
+
+@media (max-width: 640px) {
+  #order-setup { padding: 12px; }
+  .osu-grid { grid-template-columns: 1fr; gap: 10px; }
+}

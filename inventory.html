@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="favicon.ico">
+  <title>Mount Kiwi Inventory</title>
+
+  <!-- Global + overlay styles -->
+  <link rel="stylesheet" href="styles.css?v=3.3.1-inventory-header" />
+  <link rel="stylesheet" href="css/addlines-overlay.css" />
+
+  <style>
+    /* Layout */
+    body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+    .inventory-container { flex:1; display:flex; flex-direction:column; overflow:hidden; padding:20px; max-width:100%; }
+
+    /* Header */
+    .inventory-header {
+      position: relative;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .title-with-icon {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 auto;
+    }
+    .inventory-header .btn {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    body[data-page="inventory"] > .product-navigation button:disabled {
+      opacity: .45;
+      cursor: default;
+      transform: none;
+    }
+    .inventory-line-history { padding: 0 16px 12px; }
+    .inventory-line-history summary { cursor: pointer; }
+    .inventory-line-history ul { margin: 8px 0 0 20px; max-height: 130px; overflow: auto; }
+    .inventory-image-label { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+    .inventory-image-label img { object-fit: contain; flex-shrink: 0; }
+    .inventory-type-icon, .inventory-colour-swatch { width: 24px; height: 24px; }
+    .inventory-variety-picture {
+      width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 4px; background: #fff;
+    }
+    .sold-year-header {
+      align-items: center;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .year-nav {
+      background: transparent;
+      border: 1px solid rgba(0,0,0,0);
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    /* Buttons */
+    .btn { padding:10px 20px; border:none; border-radius:6px; cursor:pointer; font-weight:600; transition:.2s; font-size:.9rem; }
+    .btn-primary { background:#8b7355; color:#fff; }
+    .btn-primary:hover { background:#6b5943; }
+
+    /* Filters */
+    .controls-section {
+      flex-shrink:0;
+      background:#fff;
+      border-radius:8px;
+      margin-bottom:12px;
+      box-shadow:0 2px 4px rgba(0,0,0,0.1);
+      overflow:hidden;
+    }
+    .controls-header {
+      display:grid;
+      grid-template-columns: 1fr auto auto;
+      align-items:center;
+      gap:12px;
+      padding:12px 16px;
+      background:#f8f9fa;
+      border-bottom:1px solid #dee2e6;
+      cursor:pointer;
+      user-select:none;
+    }
+    .controls-header h3 { margin:0; font-size:1rem; color:#495057; }
+    .last-updated-text { font-size:.85rem; color:#6c757d; white-space:nowrap; }
+    .collapse-icon { font-size:1.1rem; color:#6c757d; transition: transform .2s; }
+    .collapse-icon.collapsed { transform: rotate(-90deg); }
+    .controls-content { max-height:0; overflow:hidden; transition:max-height .25s ease; }
+    .controls-content.show { max-height:500px; }
+
+    .controls-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:16px;
+      padding:16px;
+    }
+    .filter-input, .form-control {
+      padding:8px 12px; border:1px solid #ddd; border-radius:6px; font-size:.9rem; width:100%;
+      background:#fff;
+    }
+
+    .status-cell {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      border-radius: 999px;
+      display: inline-block;
+      font-size: 0.75rem;
+      line-height: 1;
+      padding: 6px 10px;
+    }
+
+    .status-pill.stock-out {
+      background-color: #f7d8d8;
+    }
+
+    .status-pill.stock-low {
+      background-color: #ffd095;
+    }
+
+    .status-pill.stock-medium {
+      background-color: #fffd9c;
+    }
+
+    .status-pill.stock-good {
+      background-color: #e6ffe8;
+    }
+
+    /* Size Picker Overlay */
+    #sizePickerOverlay .overlay-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .size-picker .schema-row {
+      align-items: center;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      cursor: pointer;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 24px 1fr;
+      margin: 10px 0;
+      padding: 12px;
+    }
+
+    .size-picker .schema-row.is-active {
+      background: #f6f2ea;
+      border-color: #cbb79b;
+    }
+
+    .size-picker .schema-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .size-picker .size-btn {
+      border: 1px solid #c9c9c9;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 10px 14px;
+    }
+
+    .size-picker .size-btn.is-selected {
+      background: #5b4a38;
+      border-color: #5b4a38;
+      color: #fff;
+    }
+
+    .size-picker .schema-row:not(.is-active) .size-btn {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .size-picker .schema-row.is-active .size-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Colour Picker Overlay */
+    .colour-picker {
+      max-height: calc(100vh - 140px);
+      max-width: 980px;
+      width: min(980px, calc(100vw - 40px));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .colour-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      margin: 14px 0;
+      overflow: auto;
+      padding-right: 6px;
+    }
+
+    @media (max-width: 1100px) {
+      .colour-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .colour-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 700px) {
+      .colour-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .colour-picker .overlay-actions {
+      margin-top: auto;
+    }
+
+    .colour-tile {
+      border: 1px solid #c9c9c9;
+      border-radius: 10px;
+      cursor: pointer;
+      padding: 10px;
+      text-align: center;
+      transition: .15s;
+      background: #fff;
+    }
+
+    .colour-swatch {
+      width: 100%;
+      height: 34px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background-size: cover;
+      background-position: center;
+      background-color: #eee;
+    }
+
+    .colour-tile > div:last-child {
+      font-size: 0.82rem;
+      line-height: 1.1;
+    }
+
+    /* Table */
+    .inventory-table-wrapper {
+      flex:1; display:flex; flex-direction:column; background:#fff;
+      border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); overflow:hidden;
+    }
+    .table-scroll-container { flex:1; overflow:auto; }
+    table.inventory-table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    thead { position:sticky; top:0; z-index:5; }
+    th {
+      background:#8b7355; color:#fff; padding:10px 12px; text-align:left; font-weight:700;
+      
+    }
+    td { padding:10px 12px; border-bottom:1px solid #e9ecef; vertical-align:middle; }
+    tr:hover { background:#f8f9fa; }
+
+    tr.group-header th {
+      background:#7a664c; color:#fff; font-weight:700; border-top:3px solid #5f4f3d; border-bottom:0;
+    }
+    tr.group-divider td { border-top:2px solid #8b7355; }
+
+    .cell-input {
+      width:100%; text-align:center; padding:6px 8px;
+      border:1px solid #f1e4b8; background:#f7f0d8;
+      border-radius:6px; font-size:.9rem; color:#333;
+    }
+    .cell-input:focus {
+      outline:none; border-color:#e4c96a; box-shadow:0 0 0 2px rgba(228,201,106,0.25);
+    }
+
+    .btn-icon-edit {
+      background:none; border:none; cursor:pointer;
+      font-size:1.1rem; padding:4px 8px;
+      transition:transform .2s, opacity .2s;
+      opacity:0.6;
+    }
+    .btn-icon-edit:hover { opacity:1; transform:scale(1.2); }
+
+    .visually-hidden { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    .loading-state { text-align:center; padding:60px 20px; color:#666; }
+    .spinner { display:inline-block; width:20px; height:20px; border:2px solid #e9ecef; border-radius:50%; border-top-color:#8b7355; animation:spin 1s linear infinite; margin-right:10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body data-page="inventory">
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="logo"><img src="assets/icons/logo.png" alt="Mount Kiwi Logo"></div>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
+    </div>
+    <nav class="site-nav" aria-label="Nikki workspace">
+      <ul>
+        <li><a href="orders.html?v=3.3.1-workspaces" class="orders-nav" aria-label="Orders"><img src="assets/icons/order.png" class="site-nav-icon" alt=""><span>Orders</span></a></li>
+        <li><a href="analytics.html?v=3.3.1-order-activity" class="analytics-nav" aria-label="Activity"><img src="assets/icons/analytics.png" class="site-nav-icon" alt=""><span>Activity</span></a></li>
+        <li><a href="inventory.html?v=3.3.1-workspaces" class="inventory-nav active" aria-current="page" aria-label="Inventory"><img src="assets/icons/inventory.png" class="site-nav-icon" alt=""><span>Inventory</span></a></li>
+        <li><a href="logs.html?v=3.3.1-workspaces" class="logs-nav" aria-label="Logs"><img src="assets/icons/logs.png" class="site-nav-icon" alt=""><span>Logs</span></a></li>
+      </ul>
+    </nav>
+  </header>
+  <nav id="productNavigation" class="product-navigation" aria-label="Product categories"></nav>
+
+  <!-- Main -->
+  <div class="inventory-container">
+    <div class="inventory-header">
+      <h2 class="title-with-icon">
+        <img src="assets/icons/inventory.png" alt="" class="page-heading-icon">
+        Inventory Management
+      </h2>
+      <button class="btn btn-primary" id="addInventoryLine">+ Add</button>
+    </div>
+
+    <!-- Filters -->
+    <div class="controls-section">
+      <div class="controls-header" id="filtersHeader">
+        <h3>Filters</h3>
+        <div class="last-updated-text" id="lastUpdatedText">Last updated: —</div>
+        <span class="collapse-icon collapsed" id="collapseIcon">▸</span>
+      </div>
+      <div class="controls-content" id="filtersContent">
+        <div class="controls-grid">
+          <input type="text" id="searchInput" class="filter-input" placeholder="Search product, variety, colour, or size…" />
+          <select id="categoryFilter" class="form-control"></select>
+          <select id="statusFilter" class="form-control">
+            <option value="">All Stock Levels</option>
+            <option value="out">Out of stock</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="good">Good</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="inventory-table-wrapper">
+      <div class="table-scroll-container" id="inventoryTableContainer">
+        <div class="loading-state"><span class="spinner"></span> Loading inventory…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden summary -->
+  <div class="visually-hidden">
+    <span id="totalProducts">0</span>
+    <span id="productsWithData">0</span>
+    <span id="totalSold">0</span>
+    <span id="totalStock">0</span>
+    <span id="totalMake">0</span>
+  </div>
+
+  <!-- Overlay -->
+  <div id="addLinesOverlay" class="overlay">
+  <div class="overlay-content overlay-card">
+    <div class="overlay-header">
+      <h2 id="overlayTitle">Edit Inventory Line</h2>
+      <button type="button" class="overlay-close" id="overlayCloseBtn" aria-label="Close">×</button>
+    </div>
+
+    <div class="overlay-body">
+      <div class="overlay-grid">
+        <div class="field">
+          <label for="overlayProductType">Product Type</label>
+          <input id="overlayProductType" type="text" class="form-control" list="suggestProductType" autocomplete="off" />
+          <datalist id="suggestProductType"></datalist>
+        </div>
+
+        <div class="field">
+          <label for="overlayVariety">Variety</label>
+          <input id="overlayVariety" type="text" class="form-control" list="suggestVariety" autocomplete="off" />
+          <datalist id="suggestVariety"></datalist>
+        </div>
+
+        <div class="field">
+          <label for="overlayColour">Colour</label>
+          <input id="overlayColour" type="text" class="form-control" list="suggestColour" autocomplete="off" />
+          <datalist id="suggestColour"></datalist>
+          <button id="overlayPickColour" class="btn" type="button" hidden>Choose colour</button>
+        </div>
+
+        <div class="field">
+          <label for="overlaySize">Size</label>
+          <input id="overlaySize" type="text" class="form-control" list="suggestSize" autocomplete="off" />
+          <datalist id="suggestSize"></datalist>
+          <button id="overlayPickSize" class="btn" type="button" hidden>Choose sizes</button>
+        </div>
+
+        <div class="field">
+          <label for="overlayStock">Stock on Hand</label>
+          <input id="overlayStock" type="number" class="form-control" />
+        </div>
+
+        <div class="field">
+          <label for="overlayMake">Make Target</label>
+          <input id="overlayMake" type="number" class="form-control" />
+        </div>
+      </div>
+    </div>
+
+    <details id="overlayHistory" class="inventory-line-history" hidden>
+      <summary>Line history</summary>
+      <p id="overlayHistoryStatus" role="status"></p>
+      <ul id="overlayHistoryEntries"></ul>
+    </details>
+    <div class="overlay-actions overlay-footer">
+      <div class="overlay-actions-left">
+        <button id="overlayDeleteBtn" class="btn btn-danger">Delete</button>
+        <button id="overlayDiscontinueBtn" class="btn btn-warning">Discontinue line</button>
+        <button id="overlayDiscontinueColourBtn" class="btn btn-warning" type="button">Discontinue colour</button>
+      </div>
+      <div class="overlay-actions-right">
+        <button id="overlayCancelBtn" class="btn">Cancel</button>
+        <button id="overlaySaveBtn" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+  
+  <!-- Size Picker Overlay -->
+  <div id="sizePickerOverlay" class="overlay">
+    <div class="overlay-content size-picker">
+      <h2>Select Sizes</h2>
+
+      <div class="size-schemas">
+        <label class="schema-row" data-schema="one">
+          <input type="radio" name="sizeSchema" value="one">
+          <div class="schema-buttons">
+            <button type="button" class="size-btn" data-size="ONE SIZE">One size</button>
+          </div>
+        </label>
+
+        <label class="schema-row" data-schema="sm_l">
+          <input type="radio" name="sizeSchema" value="sm_l">
+          <div class="schema-buttons">
+            <button type="button" class="size-btn" data-size="S/M">S/M</button>
+            <button type="button" class="size-btn" data-size="L">L</button>
+          </div>
+        </label>
+
+        <label class="schema-row" data-schema="std">
+          <input type="radio" name="sizeSchema" value="std">
+          <div class="schema-buttons">
+            <button type="button" class="size-btn" data-size="S">S</button>
+            <button type="button" class="size-btn" data-size="M">M</button>
+            <button type="button" class="size-btn" data-size="L">L</button>
+            <button type="button" class="size-btn" data-size="XL">XL</button>
+            <button type="button" class="size-btn" data-size="XXL">XXL</button>
+            <button type="button" class="size-btn" data-size="2XL">2XL</button>
+          </div>
+        </label>
+      </div>
+
+      <div class="overlay-actions">
+        <button type="button" id="sizePickerSubmit" class="btn btn-primary">Submit</button>
+        <button type="button" id="sizePickerCancel" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Colour Picker Overlay -->
+  <div id="colourPickerOverlay" class="overlay">
+    <div class="overlay-content colour-picker-content">
+      <div class="overlay-header">
+        <h2>Select Colour</h2>
+        <button id="colourPickerCloseBtn" class="overlay-close" type="button">×</button>
+      </div>
+
+      <div id="colourGrid" class="colour-grid"></div>
+
+      <div class="overlay-actions">
+        <button id="colourPickerSubmit" class="btn btn-primary" type="button">Submit</button>
+        <button id="colourPickerCancel" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Page Logic -->
+  <script type="module">
+    import { fetchProducts, getPictureFilename, inventoryData as cache, resolveAssetUrl, subscribeInventory } from './js/data-service.js?v=3.3.1-live';
+    import {
+      getStockStatusFromProjected,
+      getStockStatusLabel,
+      getStockStatusClass
+    } from './js/stock-status.js';
+    import { setMakeTarget, setSoldForYear, setStock } from './js/inventory.js?v=3.3.1-inventory-logs';
+
+    import { colourToPictureFileName, escapeHtml, toTitleCase, varietyToPictureFileName } from './js/utils.js';
+    import { buildNavigation } from './js/navigation.js?v=3.3.1-fast-tooltips';
+
+    const CURRENT_YEAR = new Date().getFullYear();
+    const MIN_SOLD_YEAR = 2024;
+    let activeSoldYear = CURRENT_YEAR - 1;
+
+    function clampSoldYear(y) {
+      return Math.max(MIN_SOLD_YEAR, Math.min(CURRENT_YEAR, y));
+    }
+
+
+    const els = {
+      table: document.getElementById('inventoryTableContainer'),
+      search: document.getElementById('searchInput'),
+      cat: document.getElementById('categoryFilter'),
+      categoryNav: document.getElementById('productNavigation'),
+      stat: document.getElementById('statusFilter'),
+      filtersHeader: document.getElementById('filtersHeader'),
+      filtersContent: document.getElementById('filtersContent'),
+      collapseIcon: document.getElementById('collapseIcon'),
+      lastUpdated: document.getElementById('lastUpdatedText'),
+      totals: {
+        totalProducts: document.getElementById('totalProducts'),
+        productsWithData: document.getElementById('productsWithData'),
+        totalSold: document.getElementById('totalSold'),
+        totalStock: document.getElementById('totalStock'),
+        totalMake: document.getElementById('totalMake')
+      }
+    };
+
+    let rows = [];
+    let catalog = [];
+    const productsByType = new Map();
+    const pendingSaves = new Map();
+    let refreshAfterSave = false;
+    let inventoryUpdateWaiting = false;
+    let categorySignature;
+
+    function savingKey(key, field, year = 0) {
+      return JSON.stringify([key, field, year]);
+    }
+
+    els.table.addEventListener('click', async event => {
+      const yearButton = event.target.closest('.year-nav');
+      if (yearButton) {
+        activeSoldYear = clampSoldYear(activeSoldYear + Number(yearButton.dataset.yearNav));
+        applyFiltersPreservingScroll();
+        return;
+      }
+
+      const editButton = event.target.closest('.btn-icon-edit');
+      if (editButton) {
+        const key = editButton.closest('tr').dataset.productKey;
+        await Promise.allSettled([...pendingSaves.values()]
+          .filter(save => save.key === key).map(save => save.promise));
+        const row = rows.find(row => keyOf(row) === key);
+        if (row) window.editInventoryItem(row, rows);
+      }
+    });
+
+    document.getElementById('addInventoryLine').addEventListener('click', () => {
+      window.openAddVariantModal(rows, catalog);
+    });
+
+    function projectedUnits(sold) {
+      return Math.round(sold * 1.5);
+    }
+
+    function formatGap(stock, makeTarget) {
+      return stock - makeTarget;
+    }
+
+    function refreshRowMetrics(element) {
+      const value = field => Number(element.querySelector('[data-field="' + field + '"]').value) || 0;
+      const projected = projectedUnits(value('sold'));
+      const stock = value('stockOnHand');
+      const status = getStockStatusFromProjected(stock, projected);
+      element.dataset.stockStatus = status;
+      element.querySelector('.projected-value').textContent = projected;
+      element.querySelector('.gap-value').textContent = formatGap(stock, value('makeTarget'));
+      const pill = element.querySelector('.status-pill');
+      pill.className = 'status-pill ' + getStockStatusClass(status);
+      pill.textContent = getStockStatusLabel(status);
+    }
+
+    els.table.addEventListener('input', event => {
+      if (event.target.matches('[data-field]')) refreshRowMetrics(event.target.closest('tr'));
+    });
+
+    els.table.addEventListener('change', async event => {
+      const input = event.target;
+      const field = input.dataset.field;
+      if (!field) return;
+
+      const element = input.closest('tr');
+      const key = element.dataset.productKey;
+      const row = rows.find(row => keyOf(row) === key);
+      if (!row) return;
+
+      const year = Number(input.dataset.year || 0);
+      const previous = field === 'sold' ? Number(row.soldByYear?.[year] || 0) : row[field];
+      const value = input.valueAsNumber;
+      if (!Number.isFinite(value) || !input.validity.valid) {
+        input.value = previous;
+        refreshRowMetrics(element);
+        return;
+      }
+      if (value === previous) return;
+
+      const saveKey = savingKey(key, field, year);
+      if (pendingSaves.has(saveKey)) return;
+      input.disabled = true;
+      const save = field === 'stockOnHand' ? setStock : setMakeTarget;
+      const promise = field === 'sold'
+        ? setSoldForYear(key, year, value, row.inventoryPath)
+        : save(key, value, row.inventoryPath);
+      pendingSaves.set(saveKey, { key, promise });
+      try {
+        await promise;
+        if (field === 'sold') row.soldByYear[year] = value;
+        else row[field] = value;
+        els.lastUpdated.textContent = 'Last updated: ' + new Date().toLocaleString('en-NZ');
+      } catch (error) {
+        console.error('Inventory edit failed:', error);
+        input.value = previous;
+        refreshRowMetrics(element);
+        alert('Could not save this inventory edit. The previous value has been restored.');
+      } finally {
+        input.disabled = false;
+        pendingSaves.delete(saveKey);
+        if (applyLiveInventory()) return;
+        const filtered = filterRows();
+        refreshAfterSave ||= !input.isConnected || (els.stat.value && !filtered.includes(row));
+        if (!pendingSaves.size && refreshAfterSave) {
+          refreshAfterSave = false;
+          applyFiltersPreservingScroll();
+        } else {
+          updateSummary(filtered);
+        }
+      }
+    });
+
+    const SIZE_ORDER = ['XS','S','M','L','XL','XXL','3XL','4XL','5XL'];
+function sizeRank(s) {
+  if (!s) return 9999;
+  const t = String(s).trim().toUpperCase();
+  const i = SIZE_ORDER.indexOf(t);
+  if (i !== -1) return i;
+  // handle "2XL", "3XL", etc. generically
+  const m = t.match(/^(\d+)\s*XL$/i);
+  if (m) return 5 + Number(m[1]); // puts 2XL(=7), 3XL(=8), etc. after XXL
+  return 9000 + t.localeCompare(t, 'en', {numeric:true, sensitivity:'base'});
+}
+
+function norm(s) {
+  return (s ?? '').toString().toLowerCase();
+}
+
+
+function rowComparator(a, b) {
+  // productType, then variety, then colour, then size (by sizeRank)
+  const pt = norm(a.productType).localeCompare(norm(b.productType));
+  if (pt) return pt;
+  const v  = norm(a.variety).localeCompare(norm(b.variety));
+  if (v) return v;
+  const c  = norm(a.colour).localeCompare(norm(b.colour));
+  if (c) return c;
+  const sr = sizeRank(a.size) - sizeRank(b.size);
+  if (sr) return sr;
+  // final tie-break to keep stable order
+  return norm(a.size).localeCompare(norm(b.size), 'en', {numeric:true});
+}
+
+    let filtersOpen = false;
+    function setFilters(open) {
+      filtersOpen = open;
+      els.filtersContent.classList.toggle('show', open);
+      els.collapseIcon.classList.toggle('collapsed', !open);
+      els.collapseIcon.textContent = open ? '▾' : '▸';
+    }
+    els.filtersHeader.addEventListener('click', () => setFilters(!filtersOpen));
+    setFilters(false);
+
+    
+    function buildRows() {
+      const out = [], seen = new Set();
+      Object.values(cache).forEach(r => {
+        const key = [r.productType, r.variety, r.colour ?? r.colour, r.size].map(v => (v ?? '').trim()).join('|');
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        
+        const sold2024 = Number(r.sold2024 || 0);
+
+        out.push({
+          productType: r.productType || '',
+          variety: r.variety || '',
+          colour: r.colour || '',
+          size: r.size || '',
+          stockOnHand: Number(r.stockOnHand || 0),
+          makeTarget: Number(r.makeTarget || 0),
+          inventoryPath: r.inventoryPath,
+          discontinued: r.discontinued,
+
+          soldByYear: { 2024: sold2024, ...r.soldByYear }
+        });
+      });
+      return out.sort(rowComparator);
+}
+
+    function stockStatus(stock, proj) {
+      return getStockStatusFromProjected(stock, proj);
+    }
+
+
+    function updateSummary(list) {
+      const withData = list.filter(i => {
+        const sold = Number(i.soldByYear?.[activeSoldYear] || 0);
+        return sold > 0 || Number(i.stockOnHand || 0) > 0 || Number(i.makeTarget || 0) > 0;
+      });
+
+      const totals = list.reduce((a, i) => {
+        const sold = Number(i.soldByYear?.[activeSoldYear] || 0);
+        return {
+          sold: a.sold + sold,
+          stock: a.stock + Number(i.stockOnHand || 0),
+          make: a.make + Number(i.makeTarget || 0),
+        };
+      }, { sold: 0, stock: 0, make: 0 });
+
+      els.totals.totalProducts.textContent = list.length;
+      els.totals.productsWithData.textContent = withData.length;
+      els.totals.totalSold.textContent = totals.sold;
+      els.totals.totalStock.textContent = totals.stock;
+      els.totals.totalMake.textContent = totals.make;
+    }
+
+    function populateProductTypes(list) {
+      const set = new Set(list.map(r => r.productType).filter(Boolean));
+      const signature = JSON.stringify([...set].sort());
+      if (signature === categorySignature) return;
+      categorySignature = signature;
+      const category = els.cat.value;
+      els.cat.innerHTML = `<option value="">All Product Types</option>` + [...set].sort().map(p=>`<option value="${p}">${p}</option>`).join('');
+      if (set.has(category)) els.cat.value = category;
+      const findCategory = value => [...set].find(category => category.toLowerCase() === String(value).toLowerCase());
+      const products = productsByType;
+      products.clear();
+      for (const product of catalog) {
+        const categoryId = findCategory(product.id) || findCategory(product.name) || findCategory(product.type);
+        if (categoryId && !products.has(categoryId)) products.set(categoryId, { ...product, id: categoryId });
+      }
+      for (const categoryId of set) {
+        if (!products.has(categoryId)) products.set(categoryId, { id: categoryId });
+      }
+      buildNavigation([...products.values()], scrollToCategory);
+    }
+
+    function scrollToCategory(categoryId) {
+      const heading = [...els.table.querySelectorAll('tr[data-category]')]
+        .find(row => row.dataset.category === categoryId);
+      if (!heading) return;
+      const stickyHeight = els.table.querySelector('thead')?.offsetHeight || 0;
+      const top = els.table.scrollTop + heading.getBoundingClientRect().top -
+        els.table.getBoundingClientRect().top - els.table.clientTop - stickyHeight;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      els.table.scrollTo({ top, behavior: reduceMotion ? 'instant' : 'smooth' });
+    }
+
+    function inventoryImage(className, paths, label) {
+      const urls = [...new Set(paths.filter(Boolean).map(resolveAssetUrl))];
+      const [src, ...fallbacks] = urls;
+      const image = src ? '<img class="' + className + '" src="' + escapeHtml(src) +
+        '" data-fallbacks="' + escapeHtml(JSON.stringify(fallbacks)) + '" alt="" decoding="async">' : '';
+      return '<span class="inventory-image-label">' + image + '<span>' + escapeHtml(label) + '</span></span>';
+    }
+
+    els.table.addEventListener('error', event => {
+      const image = event.target;
+      if (!(image instanceof HTMLImageElement) || !image.hasAttribute('data-fallbacks')) return;
+      const [next, ...fallbacks] = JSON.parse(image.dataset.fallbacks);
+      if (next) {
+        image.dataset.fallbacks = JSON.stringify(fallbacks);
+        image.src = next;
+      } else {
+        image.hidden = true;
+      }
+    }, true);
+
+    function render(list) {
+  if (!list.length) {
+    els.table.innerHTML = '<div class="loading-state">No inventory records found.</div>';
+    return;
+  }
+
+  // Helpers for sorting
+  const SIZE_ORDER = ['XS','S','M','L','XL','XXL','3XL','4XL','5XL'];
+  const norm = (s) => (s ?? '').toString().toLowerCase();
+  const sizeRank = (s) => {
+    if (!s) return 9999;
+    const t = String(s).trim().toUpperCase();
+    const i = SIZE_ORDER.indexOf(t);
+    if (i !== -1) return i;
+    // generic "2XL", "3XL", ... handling
+    const m = t.match(/^(\d+)\s*XL$/i);
+    if (m) return 5 + Number(m[1]); // puts 2XL after XXL, 3XL after 2XL, etc.
+    // fallback: keep a stable but late order
+    return 9000 + t.localeCompare(t, 'en', { numeric: true, sensitivity: 'base' });
+  };
+
+  // Group by product type
+  const groups = {};
+  for (const row of list) {
+    (groups[row.productType || 'Unnamed'] ??= []).push(row);
+  }
+
+  // Table header
+  const header = `
+    <thead>
+      <tr>
+        <th style="min-width:140px;">Product Type</th>
+        <th style="min-width:160px;">Variety</th>
+        <th style="min-width:140px;">Colour</th>
+        <th style="min-width:80px;">Size</th>
+        <th class="sold-year-header">
+          <button type="button" class="year-nav" data-year-nav="-1" aria-label="Previous year">◀</button>
+          <span id="soldYearLabel">Sold ${activeSoldYear}</span>
+          <button type="button" class="year-nav" data-year-nav="1" aria-label="Next year">▶</button>
+        </th>
+        <th style="min-width:120px;">Stock</th>
+        <th style="min-width:130px;" title="Sales for the displayed year × 1.5, rounded to whole units">Projected 150%</th>
+        <th style="min-width:110px;" title="Stock minus Make Target">Gap</th>
+        <th style="min-width:130px;">Make Target</th>
+        <th style="min-width:120px;">Status</th>
+        <th style="min-width:120px;">Notes</th>
+        <th style="min-width:60px; text-align:center;">Actions</th>
+      </tr>
+    </thead>`;
+
+  let body = '';
+
+  // Sort groups by product type, then sort rows within each group
+  Object.entries(groups)
+    .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }))
+    .forEach(([ptype, rowsInGroup]) => {
+      rowsInGroup.sort((a, b) => {
+        const v = norm(a.variety).localeCompare(norm(b.variety), 'en', { numeric: true, sensitivity: 'base' });
+        if (v) return v;
+        const c = norm(a.colour).localeCompare(norm(b.colour), 'en', { numeric: true, sensitivity: 'base' });
+        if (c) return c;
+        const sr = sizeRank(a.size) - sizeRank(b.size);
+        if (sr) return sr;
+        return norm(a.size).localeCompare(norm(b.size), 'en', { numeric: true, sensitivity: 'base' });
+      });
+
+      // Group header
+      body += `
+        <tr class="group-header" data-category="${escapeHtml(ptype)}">
+          <th colspan="12">${escapeHtml(ptype)} <span style="font-weight:400; opacity:.9">(${rowsInGroup.length} variations)</span></th>
+        </tr>
+      `;
+
+      // Rows
+      rowsInGroup.forEach((i, idx) => {
+        const sold = Number(i.soldByYear?.[activeSoldYear] || 0);
+        const stock = Number(i.stockOnHand || 0);
+        const projected = projectedUnits(sold);
+
+        const status = getStockStatusFromProjected(stock, projected);
+        const statusLabel = getStockStatusLabel(status);
+        const statusClass = getStockStatusClass(status);
+
+        const gap = formatGap(stock, Number(i.makeTarget || 0));
+        const disabled = (field, year) => pendingSaves.has(savingKey(keyOf(i), field, year)) ? 'disabled' : '';
+        const rowClass = idx === 0 ? 'group-divider' : '';
+        const product = productsByType.get(i.productType);
+        const icon = product?.iconPath || (i.productType === 'KIDS VESTS' ? 'Vest.png' :
+          toTitleCase(product?.name || i.productType) + '.png');
+        const typeIcon = 'assets/icons/' + icon;
+        const storedPicture = getPictureFilename(i.productType, i.variety, i.colour);
+        const catalogueVariety = product?.varieties?.find(variety => variety.name.toUpperCase() === i.variety.toUpperCase());
+        const varietyName = catalogueVariety?.name || toTitleCase(i.variety);
+        const colourName = catalogueVariety?.colours?.find(colour => colour.toUpperCase() === i.colour.toUpperCase()) || toTitleCase(i.colour);
+        const picture = varietyToPictureFileName(i.productType, varietyName, colourName);
+        const rawPicture = varietyToPictureFileName(i.productType, i.variety, i.colour);
+        const basePicture = varietyToPictureFileName(i.productType, varietyName, null);
+        const productTypeCell = inventoryImage('inventory-type-icon', [typeIcon, 'assets/icons/Placeholder.png'], i.productType);
+        const varietyCell = inventoryImage('inventory-variety-picture', i.variety.trim().toUpperCase() === 'BASE' ? [] : [
+          storedPicture ? 'assets/pictures/' + storedPicture : '', 'assets/pictures/' + picture,
+          'assets/pictures/' + rawPicture, 'assets/pictures/' + basePicture, typeIcon, 'assets/icons/Placeholder.png',
+        ], i.variety);
+        const colourCell = inventoryImage('inventory-colour-swatch', ['assets/colours/' + colourToPictureFileName(i.colour)], i.colour);
+
+        body += `
+          <tr class="${rowClass}" data-stock-status="${status}" data-product-key="${escapeHtml(keyOf(i))}">
+            <td>${productTypeCell}</td>
+            <td>${varietyCell}</td>
+            <td>${colourCell}</td>
+            <td>${i.size}</td>
+
+            <td>
+              <input
+                class="cell-input sold-input"
+                type="number"
+                min="0"
+                value="${sold}"
+                data-field="sold" data-year="${activeSoldYear}" ${disabled('sold', activeSoldYear)}
+              >
+            </td>
+
+            <td>
+              <input class="cell-input" type="number" data-field="stockOnHand" value="${stock}" ${disabled('stockOnHand')}>
+            </td>
+
+            <td class="projected-value">${projected}</td>
+            <td class="gap-value">${gap}</td>
+
+            <td>
+              <input class="cell-input" type="number" data-field="makeTarget" value="${Number(i.makeTarget || 0)}" ${disabled('makeTarget')}>
+            </td>
+
+            <td class="status-cell">
+              <span class="status-pill ${statusClass}">${statusLabel}</span>
+              ${i.discontinued ? '<span class="status-pill">Discontinued</span>' : ''}
+            </td>
+
+            <td>-</td>
+
+            <td style="text-align:center;">
+              <button
+                class="btn-icon-edit"
+                title="Edit"
+              >✏️</button>
+            </td>
+          </tr>
+        `;
+      });
+
+    });
+
+  els.table.innerHTML = `<table class="inventory-table">${header}<tbody>${body}</tbody></table>`;
+}
+
+    function filterRows() {
+      const q=(els.search.value||'').toLowerCase(), cat=els.cat.value, stat=els.stat.value;
+      return rows.filter(r=>{
+        const matchesQ=!q||[r.productType,r.variety,r.colour,r.size].some(v=>(v||'').toLowerCase().includes(q));
+        const matchesCat=!cat||r.productType===cat;
+        const sold = Number(r.soldByYear?.[activeSoldYear] || 0);
+        const status = getStockStatusFromProjected(r.stockOnHand, projectedUnits(sold));
+        const matchesStat = !stat || status === stat;
+        return matchesQ&&matchesCat&&matchesStat;
+      });
+    }
+
+    function applyFilters() {
+      const filtered = filterRows();
+      const visibleCategories = new Set(filtered.map(row => row.productType));
+      for (const button of els.categoryNav.querySelectorAll('button')) {
+        button.disabled = !visibleCategories.has(button.dataset.productId);
+      }
+      updateSummary(filtered);
+      render(filtered);
+    }
+
+    function applyFiltersPreservingScroll() {
+      const y = els.table.scrollTop;
+      applyFilters();
+      els.table.scrollTop = y;
+    }
+
+    function applyLiveInventory() {
+      if (!inventoryUpdateWaiting || pendingSaves.size ||
+          (document.activeElement?.matches('.cell-input') && els.table.contains(document.activeElement))) return false;
+      inventoryUpdateWaiting = false;
+      refreshAfterSave = false;
+      rows = buildRows();
+      populateProductTypes(rows);
+      applyFiltersPreservingScroll();
+      els.lastUpdated.textContent = 'Last updated: ' + new Date().toLocaleString('en-NZ');
+      return true;
+    }
+
+    async function load() {
+      catalog = await fetchProducts();
+      subscribeInventory(() => {
+        inventoryUpdateWaiting = true;
+        applyLiveInventory();
+      }, error => {
+        console.error('Inventory updates unavailable:', error);
+        els.lastUpdated.textContent = 'Live inventory updates unavailable';
+      });
+    }
+
+    els.table.addEventListener('focusout', () => setTimeout(applyLiveInventory, 0));
+
+    // Events
+    els.search.addEventListener('input', applyFilters);
+    els.cat.addEventListener('change', applyFilters);
+    els.stat.addEventListener('change', applyFilters);
+
+    // Boot
+    load();
+
+    function keyOf(r) {
+  return [r.productType, r.variety, r.colour, r.size].join('|');
+}
+
+// Remove a row (already suggested earlier), but preserve scroll:
+document.addEventListener('inventory:deleted', (e) => {
+  const k = e.detail?.productKey;
+  if (!k) return;
+  const y = els.table.scrollTop;
+  rows = rows.filter(r => keyOf(r) !== k);
+  applyFilters();                  // re-renders
+  els.table.scrollTop = y;         // restore scroll
+});
+
+// Keep legacy and annual sales when the overlay edits or renames a row.
+document.addEventListener('inventory:upserted', event => {
+  const { oldKey, newKey, record } = event.detail;
+  const index = rows.findIndex(row => keyOf(row) === (oldKey || newKey));
+  const existing = rows[index];
+  const updated = {
+    ...existing,
+    ...record,
+    soldByYear: { 2024: Number(record.sold2024 || 0), ...existing?.soldByYear, ...record.soldByYear },
+  };
+  if (index >= 0) rows[index] = updated;
+  else rows.push(updated);
+  populateProductTypes(rows);
+  applyFiltersPreservingScroll();
+  els.lastUpdated.textContent = 'Last updated: ' + new Date().toLocaleString('en-NZ');
+});
+
+  </script>
+
+  <!-- Overlay action wiring (Save/Delete/Discontinue) -->
+  <script type="module" src="js/addlines-overlay.js?v=3.3.1-inventory-logs"></script>
+</body>
+</html>

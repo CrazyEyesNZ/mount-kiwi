@@ -1,88 +1,35 @@
-// /js/orders-ui.js
-// Orders page: overlay handoff, product render, nav, Current Order panel,
-// live saving, status/meta, Submit button, shipment selector, populate/reset.
+// js/orders-ui.js
+// Orders editor: order selection, product render, product nav,
+// Current Order panel (rendered by order-service), live saving,
+// status/meta, Submit button, shipment selector, populate/reset.
 
-import { fetchProducts, loadHistory } from './data-service.js';
-import { updatePendingOrder, submitDraftOrder, subscribeDraftAndPendingOrders } from './order-model.js';
-import { renderProducts } from './render-products.js';
-import { ensureOrderContext } from './preorder-overlay.js';
+import { fetchProducts, initializeData, inventoryData, loadHistory, subscribeInventory } from './data-service.js?v=3.3.1-live';
+import { updatePendingOrder, submitDraftOrder } from './order-model.js?v=3.3.1';
+import { fillEmptyCatalogSections, renderProducts } from './render-products.js?v=3.3.1-line-history';
+import { ensureOrderContext } from './preorder-overlay.js?v=3.3.1';
 import { initOrderService, setOrderStorageSuffix, setViewOnlyMode } from './order-service.js';
-import { buildNavigation, initScrollTracking } from './navigation.js';
-import { initModals } from './modals.js';
-import { attachHistoryTooltips } from './tooltips.js';
+import { initEnhancedTooltips } from './tooltips.js?v=3.3.1-live';
+import { renderOrderStatus, showOrderCounts } from './order-status-bar.js?v=3.3.1';
+import { buildNavigation, initScrollTracking } from './navigation.js?v=3.3.1-fast-tooltips';
 
-/* -------- overlay helpers (Order Setup modal) -------- */
-function openOrderOverlay() {
-  document.body.classList.add('modal-open');
-  const el = document.getElementById('orderOverlay');
-  if (el) el.style.display = 'flex';
-}
-function closeOrderOverlay() {
-  document.body.classList.remove('modal-open');
-  const el = document.getElementById('orderOverlay');
-  if (el) el.style.display = 'none';
-}
-function hardCloseOrderSetupOverlay() {
-  document.body.classList.remove('modal-open');
-  const el = document.getElementById('order-setup-overlay');
-  if (el) el.remove();
-}
-export { openOrderOverlay, closeOrderOverlay };
-
-/* -------- state -------- */
+/* ====================== State ====================== */
 let currentPendingId = null;
-let currentMeta = {};           // we keep a local copy so we can update ship method etc.
+let currentMeta = {};
 let isReviewMode = false;
 let isViewOnlyMode = false;
-let isBulkPopulating = false;
-let headerObserver = null;
+let autosaveTimer;
+let pendingWrites = Promise.resolve();
+let flushAutosave = () => pendingWrites;
+let submitting = false;
 
-/* -------- small utils -------- */
-const nz = (d) => {
-  const dt = (typeof d === 'string') ? new Date(d) : (d instanceof Date ? d : new Date());
-  return dt.toLocaleDateString('en-NZ', { year: 'numeric', month: 'short', day: 'numeric' });
-};
-function zeroAllInputs() { document.querySelectorAll('.size-input').forEach(i => { i.value = '0'; }); }
-function clearLocalDrafts() { try {} catch {} }
-export function updateCounts({ total = 0, lines = 0 } = {}) {
-  const itemsEl = document.getElementById('orderItemCount');
-  const linesEl = document.getElementById('orderLineCount');
-  if (itemsEl) itemsEl.textContent = `${total} ${total === 1 ? 'item' : 'items'}`;
-  if (linesEl) linesEl.textContent = `${lines} ${lines === 1 ? 'line' : 'lines'}`;
+export function updateCounts(counts) {
+  showOrderCounts(document.getElementById('statusArea'), counts);
 }
 
-/* -------- status area -------- */
-function setStatusMeta(meta) {
-  const metaEl = document.getElementById('statusMeta');
-  if (!metaEl) return;
-  const orderDate = meta?.orderDate ? nz(meta.orderDate) : nz(new Date());
-  const shipDate  = meta?.shipDate ? nz(meta.shipDate) : '—';
-  const shipType  = meta?.shipMethod || '—';
-  const name      = meta?.name || '—';
-  metaEl.innerHTML = `
-    <span class="meta-pill"><strong>Order Date:</strong> ${orderDate}</span>
-    <span class="meta-pill"><strong>Shipment Type:</strong> ${shipType}</span>
-    <span class="meta-pill"><strong>Shipment Date:</strong> ${shipDate}</span>
-    <span class="meta-pill"><strong>Order Name:</strong> ${name}</span>
-  `;
-  if (!metaEl.querySelector('#statusSummary')) {
-    const pill = document.createElement('span');
-    pill.id = 'statusSummary';
-    pill.className = 'meta-pill';
-    metaEl.appendChild(pill);
-  }
-}
-
-function setStatusSummary(text) {
-  const pill = document.getElementById('statusSummary');
-  if (pill) pill.textContent = text || '';
-}
-
-/* -------- items normalization + collect / populate -------- */
+/* ====================== Items normalization / collect ====================== */
 function normalizeItemsToArray(items) {
   if (!items) return [];
   if (Array.isArray(items)) return items.filter(i => i && typeof i.key === 'string' && (i.qty || 0) > 0);
-
   const arr = [];
   const walk = (prefix, obj) => {
     Object.entries(obj || {}).forEach(([k, v]) => {
@@ -106,26 +53,34 @@ export function collectOrderData() {
     const section = row.closest('[data-product-id]');
     if (!section) return;
 
-    const productId = section.dataset.productId;
-    const getVarietyText = () => {
-      const v = row.querySelector('.variety-name') || row.querySelector('.item-name') ||
-                row.querySelector('.product-name') || row.querySelector('.name');
-      return v ? v.textContent.trim() : '';
-    };
-    const getColourText = () => {
-      const c = row.querySelector('.colour-text') || row.querySelector('[data-colour-name]');
-      return c ? c.textContent.trim() : '';
-    };
+    const productId = section.dataset.productId || '';
 
-    const variety = getVarietyText();
-    const colour  = getColourText();
+    const vNode =
+      row.querySelector('[data-variety-name], .variety-name, .item-name') ||
+      section.querySelector('[data-variety-name], .variety-name, .product-name, .name');
+    const variety = (vNode?.textContent || '').trim();
 
-    row.querySelectorAll('.size-input').forEach(input => {
-      const qty = parseInt(input.value, 10) || 0;
+    const cNode =
+      row.querySelector('[data-colour-name], [data-color-name], .colour-text, .color-text, .colour-name, .color-name, .colour, .color, td.colour, td.color');
+    const colour = (cNode?.textContent || '').trim();
+
+    row.querySelectorAll('input.size-input, input[type="number"], input.qty, .qty input').forEach(inp => {
+      const key = inp.getAttribute('data-key');
+      let size = '';
+
+      if (!key) {
+        size =
+          inp.dataset?.size ||
+          inp.getAttribute('data-size') ||
+          (inp.closest('td, .size-cell, .qty-cell')?.querySelector('.size-name')?.textContent || '').trim() ||
+          inp.name || inp.getAttribute('aria-label') || inp.title || '';
+      }
+
+      const qty = parseInt(inp.value, 10) || 0;
       if (qty <= 0) return;
-      const size = input.dataset.size || input.name || '';
-      const key = `${productId}|${variety}|${colour}|${size}`;
-      items.push({ key, qty });
+
+      const finalKey = key || [productId, variety, colour, size].join('|');
+      items.push({ key: finalKey, qty });
       total += qty;
       seenLines.add(`${productId}|${variety}|${colour}`);
     });
@@ -134,71 +89,115 @@ export function collectOrderData() {
   return { items, total, lines: seenLines.size };
 }
 
-export function populateFromItems(items) {
-  const arr = normalizeItemsToArray(items);
-  isBulkPopulating = true;
-
-  // A: zero non-zero inputs; fire input so panel drops stale lines
-  document.querySelectorAll('.size-input').forEach(input => {
-    if (input.value !== '0') {
-      input.value = '0';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  });
-
-  // B: apply new items and fire the same logic as user edits
-  for (const { key, qty } of arr) {
-    const [productId, varietyRaw, colourRaw, size] = String(key).split('|');
-    const variety = (varietyRaw || '').trim();
-    const colour  = (colourRaw  || '').trim();
-
-    const section = document.querySelector(`[data-product-id="${productId}"]`);
-    if (!section) continue;
-
-    const rows = Array.from(section.querySelectorAll('.colour-row'));
-    const getVarietyText = (row) => {
-      const v = row.querySelector('.variety-name') || row.querySelector('.item-name') ||
-                row.querySelector('.product-name') || row.querySelector('.name');
-      return v ? v.textContent.trim() : '';
-    };
-    const getColourText = (row) => {
-      const c = row.querySelector('.colour-text') || row.querySelector('[data-colour-name]');
-      return c ? c.textContent.trim() : '';
-    };
-
-    let target = rows.find(row => {
-      const vtxt = getVarietyText(row);
-      const ctxt = getColourText(row);
-      const varietyOk = !variety || vtxt === variety;
-      return varietyOk && ctxt === colour;
-    }) || rows.find(row => getColourText(row) === colour);
-
-    if (!target) continue;
-
-    const input = target.querySelector(`input.size-input[data-size="${size}"]`)
-               || target.querySelector(`input.size-input`);
+/* ====================== Populate values into grid ====================== */
+function populateFromItems(items) {
+  for (const { key, qty } of normalizeItemsToArray(items)) {
+    const esc = CSS.escape(key);
+    const input = document.querySelector(`input[data-key="${esc}"]`)
+      || document.querySelector(`[data-key="${esc}"] input[type="number"]`);
     if (!input) continue;
 
-    input.value = String(qty);
+    input.value = String(qty ?? 0);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
-
-  isBulkPopulating = false;
-
-  // C: recount once and (if not review) persist once
-  try {
-    const r = collectOrderData();
-    updateCounts({ total: r.total, lines: r.lines });
-    if (!isReviewMode && currentPendingId) {
-      updatePendingOrder(currentPendingId, { items: r.items, total: r.total });
-    }
-  } catch {}
 }
 
-/* -------- Submit action -------- */
+/* ====================== Strict, scoped locking ====================== */
+function enforceViewReadOnly() {
+  if (!isViewOnlyMode && !isReviewMode) return;
+
+  const panel = document.getElementById('productPanel');
+  if (panel) {
+    panel.querySelectorAll(
+      '.product-row .qty input, .colour-row .qty input, .product-row input[type="number"], .colour-row input[type="number"]'
+    ).forEach(inp => {
+      inp.readOnly = true;
+      inp.disabled = true;
+      inp.classList.remove('ok','valid','is-valid','mk-green','mk-ok');
+      const n = Number(inp.value || 0);
+      if (n > 0) {
+        inp.classList.add('mk-readonly-red');
+        const wrap = inp.closest('.qty, .size-cell, td');
+        if (wrap) wrap.classList.add('mk-readonly-red');
+      }
+    });
+  }
+
+  const submitBtn = document.getElementById('submitOrderBtn');
+  if (submitBtn) submitBtn.style.display = 'none';
+}
+
+/* ====================== Key stamping after render ====================== */
+// Ensures each size input has a canonical data-key: product|variety|colour|size
+function stampDataKeysAfterRender() {
+  const txt = el => (el?.textContent || '').trim();
+  const attr = (el, ...names) => {
+    if (!el) return '';
+    for (const n of names) {
+      const v = el.getAttribute(n);
+      if (v) return String(v).trim();
+    }
+    return '';
+  };
+
+  document.querySelectorAll('[data-product-id]').forEach(section => {
+    const productId = (section.dataset.productId || '').trim();
+
+    const getVariety = (row) =>
+      txt(row.querySelector('[data-variety-name], .variety-name, .item-name')) ||
+      txt(section.querySelector('[data-variety-name], .variety-name, .product-name, .name'));
+
+    const getColour = (row) => {
+      const fromRowAttr =
+        row.dataset?.colourName || row.dataset?.colorName ||
+        row.dataset?.colour     || row.dataset?.color     ||
+        attr(row, 'data-colour-name','data-color-name','data-colour','data-color');
+      if (fromRowAttr) return fromRowAttr;
+
+      const fromNode = row.querySelector('[data-colour-name],[data-color-name],.colour-name,.color-name,.colour-text,.color-text,.colour,.color,td.colour,td.color');
+      if (fromNode && txt(fromNode)) return txt(fromNode);
+
+      const aria = row.querySelector('[aria-label*="colour" i],[aria-label*="color" i]');
+      if (aria) return aria.getAttribute('aria-label').trim();
+
+      const imgAlt = row.querySelector('img[alt]');
+      if (imgAlt && imgAlt.getAttribute('alt')) return imgAlt.getAttribute('alt').trim();
+
+      const swatch = row.querySelector('.swatch, .colour-swatch, .color-swatch');
+      if (swatch && swatch.parentElement?.nextElementSibling) {
+        const sibTxt = txt(swatch.parentElement.nextElementSibling);
+        if (sibTxt) return sibTxt;
+      }
+
+      return '';
+    };
+
+    const getSizeForInput = (row, input) =>
+      input.dataset?.size ||
+      attr(input, 'data-size') ||
+      txt(input.closest('td, .size-cell, .qty-cell')?.querySelector('.size-name')) ||
+      txt(row.querySelector('.size-name')) ||
+      input.name || input.getAttribute('aria-label') || input.title || '';
+
+    section.querySelectorAll('.colour-row').forEach(row => {
+      const varietyText = getVariety(row);
+      const colourText  = getColour(row);
+
+      row.querySelectorAll('input[type="number"], input.qty, .qty input').forEach(input => {
+        const sizeText = getSizeForInput(row, input);
+        const key = [productId, varietyText, colourText, sizeText].join('|');
+        input.setAttribute('data-key', key);
+        input.classList.add('size-input');
+      });
+    });
+  });
+}
+
+/* ====================== Submit ====================== */
 async function onSubmitClick() {
-  if (isReviewMode) {
-    alert('You are viewing a combined Review. Switch to a specific order to submit.');
+  if (submitting) return;
+  if (!currentPendingId) {
+    alert('No order context found.');
     return;
   }
 
@@ -208,10 +207,9 @@ async function onSubmitClick() {
     return;
   }
 
-  // Ship method is chosen in the OVERLAY (not on this page)
   const picked = currentMeta?.shipMethod;
   if (!picked) {
-    alert('Please choose AIR or SEA in the Orders overlay first.');
+    alert('Please choose AIR or SEA in Order Setup first.');
     return;
   }
 
@@ -220,147 +218,161 @@ async function onSubmitClick() {
   );
   if (!ok) return;
 
+  submitting = true;
+  clearTimeout(autosaveTimer);
   try {
-    if (currentPendingId) {
-      await updatePendingOrder(currentPendingId, {
-        meta: { ...(currentMeta || {}), shipMethod: picked },
-        items: payload.items,
-        total: payload.total,
-      });
-    }
+    await pendingWrites;
+    await updatePendingOrder(currentPendingId, {
+      meta:  { ...(currentMeta || {}), shipMethod: picked },
+      items: payload.items,
+      total: payload.total,
+    });
 
     await submitDraftOrder(currentPendingId);
-    console.log('[Submit] Success:', { id: currentPendingId, ...payload, shipMethod: picked });
-    window.location.href = 'intake.html';
+    window.location.assign(document.querySelector('.orders-nav').href);
   } catch (err) {
+    const msg = String(err?.message || err);
+    if (/current status is pending/i.test(msg)) {
+      console.warn('[Submit] Order already pending; saved updates and returning to Order Setup.');
+      window.location.assign(document.querySelector('.orders-nav').href);
+      return;
+    }
     console.error('Submit error:', err);
-    alert('Could not submit the order: ' + (err?.message || err));
+    alert('Could not submit the order: ' + msg);
+  } finally {
+    submitting = false;
   }
 }
 
-/* -------- main init -------- */
-export async function initOrdersPage() {
+// An open editor owns its inputs. Autosave sends changes without replaying snapshots into the grid.
+function setupDraftAutosave() {
+  const initial = collectOrderData();
+  let lastSaved = JSON.stringify({ items: initial.items, total: initial.total });
+  let queueSave = null;
+  const saveQueuedChange = () => {
+    queueSave?.();
+    queueSave = null;
+  };
+  flushAutosave = () => {
+    clearTimeout(autosaveTimer);
+    saveQueuedChange();
+    return pendingWrites;
+  };
+
+  document.addEventListener('input', event => {
+    if (submitting || !event.target.matches('.size-input')) return;
+
+    const { items, total, lines } = collectOrderData();
+    updateCounts({ total, lines });
+    clearTimeout(autosaveTimer);
+    queueSave = () => {
+      const orderId = currentPendingId;
+      const state = JSON.stringify({ items, total });
+      pendingWrites = pendingWrites.then(async () => {
+        if (state === lastSaved) return;
+        try {
+          await updatePendingOrder(orderId, { items, total });
+          lastSaved = state;
+        } catch (error) {
+          console.error('Error updating pending order:', error);
+        }
+      });
+    };
+    autosaveTimer = setTimeout(saveQueuedChange, 400);
+  });
+}
+
+/* ====================== Page init ====================== */
+export async function initOrdersPage(viewOrder) {
   try {
-    const ctx = await ensureOrderContext();
-    hardCloseOrderSetupOverlay();
+    const ctx = viewOrder || await ensureOrderContext();
+    document.getElementById('order-setup').hidden = true;
+    document.body.dataset.orderEditor = '';
+    const statusBar = document.getElementById('statusArea');
+    statusBar.focus({ preventScroll: true });
+    const ordersLink = document.querySelector('.orders-nav');
+    ordersLink?.addEventListener('click', async event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      if (submitting) return;
+      submitting = true;
+      await flushAutosave();
+      window.location.assign(ordersLink.href);
+    });
+
     currentPendingId = ctx.id;
-    isReviewMode = Boolean(ctx.mergedItems);
-    isViewOnlyMode = Boolean(ctx.isViewOnly);
-    currentMeta = { ...(ctx?.meta || {}) };
+    isReviewMode    = Boolean(ctx.mergedItems);
+    isViewOnlyMode  = Boolean(ctx.isViewOnly);
+    currentMeta     = { ...(ctx?.meta || {}) };
 
     if (!isReviewMode && !isViewOnlyMode) {
       setOrderStorageSuffix(currentPendingId);
     }
-
-    // Set view-only mode in order service so it can render appropriately
     setViewOnlyMode(isViewOnlyMode);
 
-    try { await loadHistory(); } catch {}
+    // reflect meta immediately
+    renderOrderStatus(statusBar, { ...ctx, meta: currentMeta });
 
-    const products = await fetchProducts();
-    renderProducts(products);
+    // 2) Data & base grid
+    const [catalog] = await Promise.all([fetchProducts(), initializeData(), loadHistory()]);
+    const products = fillEmptyCatalogSections(catalog, inventoryData);
+    renderProducts(products, Object.fromEntries(Object.entries(inventoryData).map(([key, row]) => [key.toUpperCase(), row])));
 
+    // build product navigation & scroll spy
+    try { buildNavigation?.(products); } catch {}
+    try { initScrollTracking?.(); } catch {}
+
+    // keys for inputs so populateFromItems can target them
+    stampDataKeysAfterRender();
+
+    // ⬇️ important: initialise order-service listeners BEFORE populating,
+    // so its input handlers build currentOrder and render the right panel.
     initOrderService();
-    buildNavigation(products);
-    initScrollTracking();
-   
-    // controls right under the title (only when editable)
-    if (!isReviewMode && !isViewOnlyMode) {
-      // Wire up submit button
-      const submitBtn = document.querySelector('#submitOrderBtn');
-      if (submitBtn) {
-        submitBtn.addEventListener('click', onSubmitClick);
-        
-        // Enable/disable submit button based on order contents and shipment method
-        const updateSubmitButton = () => {
-          const { total } = collectOrderData();
-          const hasShipMethod = currentMeta?.shipMethod || false;
-          submitBtn.disabled = total === 0 || !hasShipMethod;
-        };
-        
-        // Initial check
-        updateSubmitButton();
-        
-        // Update when order changes
-        document.addEventListener('orderUpdated', updateSubmitButton);
-      }
-    }
 
-    try { initModals(); } catch {}
-    try { attachHistoryTooltips(); } catch {}
-
-    setStatusMeta(currentMeta);
-
-    const applySummaryIfAny = () => {
-      let summaryText = ctx?.familySummary?.text || '';
-      if (isViewOnlyMode) summaryText = 'Viewing locked order (read-only)';
-      setStatusSummary(summaryText);
-    };
-
-    if (ctx.isNew) {
-      clearLocalDrafts();
-      zeroAllInputs();
-      updateCounts({ total: 0, lines: 0 });
-      try { await updatePendingOrder(currentPendingId, { items: {}, total: 0 }); } catch {}
-      applySummaryIfAny();
-    } else if (ctx.mergedItems) {
+    // 3) Populate from context
+    if (ctx.mergedItems) {
       populateFromItems(ctx.mergedItems);
-      try {
-        if (ctx.familySummary) updateCounts({ total: ctx.familySummary.totalItems, lines: ctx.familySummary.totalLines });
-        else { const { total, lines } = collectOrderData(); updateCounts({ total, lines }); }
-      } catch {}
-      applySummaryIfAny();
-    } else if (isViewOnlyMode && ctx.items) {
-      populateFromItems(ctx.items);
-      const { total, lines } = collectOrderData();
-      updateCounts({ total, lines });
+      enforceViewReadOnly();
 
-      setTimeout(() => {
-        document.querySelectorAll('.size-input').forEach(input => {
-          input.disabled = true;
-          input.style.backgroundColor = '#f8f9fa';
-          input.style.color = '#6c757d';
-          input.style.cursor = 'not-allowed';
+      if (ctx.familySummary) {
+        updateCounts({
+          total: ctx.familySummary.totalItems || 0,
+          lines: ctx.familySummary.totalLines || 0
         });
-      }, 100);
-
-      applySummaryIfAny();
-    } else {
-      const unsub = subscribeDraftAndPendingOrders(list => {
-        const found = list.find(o => o.id === currentPendingId);
-        if (!found) return;
-        populateFromItems(found.items || {});
+      } else {
         const { total, lines } = collectOrderData();
         updateCounts({ total, lines });
-        unsub && unsub();
-      });
-      applySummaryIfAny();
+      }
+    } else if (ctx.items) {
+      populateFromItems(ctx.items);
+      enforceViewReadOnly();
+      const { total, lines } = collectOrderData();
+      updateCounts({ total, lines });
     }
 
-    // live save (skip for view-only)
-    document.addEventListener('input', async (e) => {
-      if (!e.target.matches('.size-input') || !currentPendingId) return;
-      if (isBulkPopulating || isReviewMode || isViewOnlyMode) return;
+    // Order Setup supplied the selected order's snapshot.
+    // Subscribing again here would let save echoes overwrite newer input.
 
-      let n = parseInt(e.target.value, 10);
-      if (isNaN(n) || n < 0) n = 0;
-      if (String(n) !== e.target.value) e.target.value = String(n);
+    try { initEnhancedTooltips(); } catch {}
+    subscribeInventory(inventory => {
+      if (isViewOnlyMode || isReviewMode) return;
+      const byKey = new Map(Object.entries(inventory).map(([key, row]) => [key.toUpperCase(), row]));
+      for (const input of document.querySelectorAll('#productPanel input.size-input[data-key]')) {
+        const discontinued = !!byKey.get(input.dataset.key.toUpperCase())?.discontinued;
+        input.disabled = discontinued;
+        input.title = discontinued ? 'Discontinued' : '';
+      }
+    }, error => console.warn('Order stock updates unavailable:', error));
 
-      const { items, total, lines } = collectOrderData();
-      updateCounts({ total, lines });
-
-      try { await updatePendingOrder(currentPendingId, { items, total }); }
-      catch (err) { console.error('Error updating pending order:', err); }
-    });
+    // Setup submit button (unless view-only)
+    if (!isViewOnlyMode && !isReviewMode) {
+      setupDraftAutosave();
+      setupSubmitButton();
+    }
 
     if (isViewOnlyMode) {
-      addViewOnlyIndicator();
-      
-      // Hide submit button for locked orders
       const submitBtn = document.querySelector('#submitOrderBtn');
-      if (submitBtn) {
-        submitBtn.style.display = 'none';
-      }
+      if (submitBtn) submitBtn.style.display = 'none';
     }
 
   } catch (err) {
@@ -368,11 +380,38 @@ export async function initOrdersPage() {
   }
 }
 
-/* -------- view-only indicator -------- */
-function addViewOnlyIndicator() {
-  const statusArea = document.getElementById('statusArea');
-  if (statusArea) {
-    statusArea.style.background = 'linear-gradient(90deg, #17a2b8, #138496)';
-    statusArea.style.position = 'relative';
-  }
+/* ====================== Submit Button Management ====================== */
+function setupSubmitButton() {
+  const submitBtn = document.getElementById('submitOrderBtn');
+  if (!submitBtn) return;
+
+  // Attach click handler
+  submitBtn.addEventListener('click', onSubmitClick);
+
+  // Function to update button state based on order contents
+  const updateSubmitButtonState = () => {
+    const { total } = collectOrderData();
+    if (total > 0) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    } else {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+      submitBtn.style.cursor = 'not-allowed';
+    }
+  };
+
+  // Update button state on any order change
+  document.addEventListener('orderUpdated', updateSubmitButtonState);
+  
+  // Also update on input changes (backup)
+  document.addEventListener('input', (e) => {
+    if (e.target.matches('.size-input')) {
+      updateSubmitButtonState();
+    }
+  });
+
+  // Initial state update
+  updateSubmitButtonState();
 }

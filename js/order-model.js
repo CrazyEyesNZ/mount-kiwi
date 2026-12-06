@@ -2,6 +2,7 @@
 // Status: 'draft' | 'pending' | 'accepted' | 'processing' | 'completed' | 'shipped'
 
 import { db } from './firebase-config.js';
+import { prepareProductionSheet, productionStages } from './production-sheet.js?v=3.3.1';
 import {
   collection,
   doc,
@@ -15,8 +16,10 @@ import {
   query,
   where,
   orderBy,
+  runTransaction,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
 
 const ORDERS = 'orders';
 const ordersCol = collection(db, ORDERS);
@@ -44,19 +47,95 @@ function normalizeNewOrder(meta = {}, payload = {}) {
   };
 }
 
+/* ----------------------------- validation helpers ----------------------------- */
+
+/**
+ * Validate order ID
+ */
+function validateOrderId(id, functionName) {
+  if (!id || typeof id !== 'string') {
+    throw new Error(`${functionName}: Valid order ID is required`);
+  }
+}
+
+/**
+ * Validate order has items
+ */
+function validateHasItems(order, orderId) {
+  if (!order.items || (Array.isArray(order.items) && order.items.length === 0) || 
+      (typeof order.items === 'object' && Object.keys(order.items).length === 0)) {
+    throw new Error(`Order ${orderId} has no items - cannot submit empty order`);
+  }
+}
+
+/**
+ * Validate order metadata
+ */
+function validateOrderMeta(meta, orderId) {
+  if (!meta.name || meta.name.trim() === '') {
+    throw new Error(`Order ${orderId} requires a name`);
+  }
+  if (!meta.shipDate) {
+    throw new Error(`Order ${orderId} requires a ship date`);
+  }
+  // Validate ship date is in the future (optional but recommended)
+  const shipDate = new Date(meta.shipDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (shipDate < today) {
+    console.warn(`Warning: Order ${orderId} ship date is in the past`);
+  }
+}
+
+/**
+ * Validate shipment data
+ */
+function validateShipment(shipment, orderId) {
+  if (!shipment.carrier || shipment.carrier.trim() === '') {
+    throw new Error(`Order ${orderId}: Carrier is required for shipping`);
+  }
+  if (!shipment.trackingNumber || shipment.trackingNumber.trim() === '') {
+    throw new Error(`Order ${orderId}: Tracking number is required for shipping`);
+  }
+}
+
 /* -------------------------- create / update ------------------------- */
 
 export async function createDraftOrder(meta = {}, payload = {}) {
+  // Validate required fields
+  if (!meta.name || meta.name.trim() === '') {
+    throw new Error('createDraftOrder: Order name is required');
+  }
+  if (!meta.shipDate) {
+    throw new Error('createDraftOrder: Ship date is required');
+  }
+  
   const data = normalizeNewOrder(meta, payload);
   const ref = await addDoc(ordersCol, data);
   return { id: ref.id };
 }
 
 export async function submitOrder(id) {
+  // Validate ID
+  validateOrderId(id, 'submitOrder');
+  
   const ref = doc(db, ORDERS, id);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Order not found');
+  if (!snap.exists()) throw new Error(`Order ${id} not found`);
+  
   const data = snap.data() || {};
+  
+  // Validate order can be submitted
+  if (data.status !== 'draft') {
+    throw new Error(`Cannot submit order ${id} - current status is ${data.status}, must be draft`);
+  }
+  
+  // Validate has items
+  validateHasItems(data, id);
+  
+  // Validate metadata
+  validateOrderMeta(data.meta || {}, id);
+  
   await updateDoc(ref, {
     status: 'pending',
     timestamps: { ...withTSMerge(data.timestamps), submitted: serverTimestamp() },
@@ -67,18 +146,26 @@ export async function submitOrder(id) {
 export const submitDraftOrder = submitOrder;
 
 export async function acceptOrder(id) {
+  // Validate ID
+  validateOrderId(id, 'acceptOrder');
+  
   const ref = doc(db, ORDERS, id);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Order not found');
+  if (!snap.exists()) throw new Error(`Order ${id} not found`);
+  
   const data = snap.data() || {};
   
-  // Use regular Date for history entries, serverTimestamp for top-level timestamps
+  // Validate order can be accepted
+  if (data.status !== 'pending') {
+    throw new Error(`Cannot accept order ${id} - current status is ${data.status}, must be pending`);
+  }
+  
   const now = new Date();
   
   await updateDoc(ref, {
     status: 'accepted',
     timestamps: { ...withTSMerge(data.timestamps), accepted: serverTimestamp() },
-    history: [...(data.history || []), { event: 'accepted', at: now }], // Use regular Date here
+    history: [...(data.history || []), { event: 'accepted', at: now }],
   });
 }
 
@@ -109,10 +196,20 @@ export async function completeOrder(id) {
 }
 
 export async function markShipped(id, shipment = {}) {
+  // Validate ID and shipment data
+  validateOrderId(id, 'markShipped');
+  validateShipment(shipment, id);
+  
   const ref = doc(db, ORDERS, id);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Order not found');
+  if (!snap.exists()) throw new Error(`Order ${id} not found`);
+  
   const data = snap.data() || {};
+  
+  // Validate order can be shipped
+  if (data.status !== 'completed') {
+    throw new Error(`Cannot ship order ${id} - current status is ${data.status}, must be completed`);
+  }
   
   const shippedDate = shipment.shippedDate instanceof Date
     ? shipment.shippedDate
@@ -120,11 +217,12 @@ export async function markShipped(id, shipment = {}) {
   
   await updateDoc(ref, {
     status: 'shipped',
-    'meta.carrier': shipment.carrier || data?.meta?.carrier || '',
+    'meta.carrier': shipment.carrier,
+    'meta.trackingNumber': shipment.trackingNumber, // Store tracking number
     timestamps: { ...withTSMerge(data.timestamps), shipped: shippedDate },
     history: [
       ...(data.history || []),
-      { event: 'shipped', at: shippedDate, carrier: shipment.carrier || '' }, // Use regular Date
+      { event: 'shipped', at: shippedDate, carrier: shipment.carrier },
     ],
   });
 }
@@ -147,6 +245,10 @@ export async function deletePendingOrder(id) {
 export async function fetchAllOrders() {
   const snap = await getDocs(ordersCol);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export function subscribeAllOrders(callback, onError) {
+  return onSnapshot(ordersCol, snapshot => callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError);
 }
 
 // DRAFT only (used by some UIs)
@@ -182,6 +284,22 @@ export function subscribeAcceptedOrders(callback) {
   });
 }
 
+export function subscribePackagingOrders(callback) {
+  const orders = query(ordersCol, where('status', 'in', ['accepted', 'processing', 'completed']));
+  return onSnapshot(orders, snapshot => {
+    const list = snapshot.docs.map(record => ({ id: record.id, ...record.data() }));
+    callback(list.filter(order => order.status !== 'completed' || order.packagingStatus === 'packed'));
+  });
+}
+
+export function subscribeProgressOrders(callback, onError) {
+  const source = query(ordersCol, where('status', 'in', ['accepted', 'processing', 'completed', 'shipped']));
+  return onSnapshot(source, snapshot => {
+    const orders = snapshot.docs.map(record => ({ ...record.data(), id: record.id }));
+    callback(orders.filter(order => ['accepted', 'processing'].includes(order.status) || order.timestamps?.accepted));
+  }, onError);
+}
+
 export function subscribeCompletedOrders(callback) {
   const qy = query(ordersCol, where('status', 'in', ['completed', 'shipped']));
   return onSnapshot(qy, s => {
@@ -194,20 +312,73 @@ export function subscribeCompletedOrders(callback) {
 
 
 // Update a draft or pending order's items/total (compat for old API)
-export async function updatePendingOrder(orderId, data = {}) {
-  if (!orderId) throw new Error('updatePendingOrder: orderId is required');
+export async function updatePendingOrder(orderId, patch = {}) {
   const ref = doc(db, ORDERS, orderId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Order not found');
 
-  const prev = snap.data() || {};
-  await updateDoc(ref, {
-    items: data.items ?? prev.items ?? {},
-    total: data.total ?? prev.total ?? 0,
-    timestamps: {
-      ...withTSMerge(prev.timestamps),
-      updated: serverTimestamp(),
-    },
+  const update = {};
+
+  // top-level fields we allow
+  if ('items' in patch) update.items = patch.items;
+  if ('total' in patch) update.total = patch.total;
+  if ('status' in patch) update.status = patch.status;
+
+  // ✅ merge ANY provided meta key (this is what lets orderColorClass persist)
+  if (patch.meta && typeof patch.meta === 'object') {
+    for (const [k, v] of Object.entries(patch.meta)) {
+      update[`meta.${k}`] = v; // e.g. meta.orderColorClass
+    }
+  }
+
+  update['timestamps.updated'] = serverTimestamp();
+
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error('Order not found.');
+    if (!['draft', 'pending'].includes(snapshot.data().status)) {
+      throw new Error('This order is locked because it has been accepted.');
+    }
+    transaction.update(ref, update);
+  });
+}
+
+export async function saveProductionSheet(orderId, revision, entries, publish, annotationGrid) {
+  const ref = doc(db, ORDERS, orderId);
+  return runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error('Order not found.');
+    const order = snapshot.data();
+    if (!['accepted', 'processing'].includes(order.status)) {
+      throw new Error('This worksheet is only editable while the order is in production.');
+    }
+    if ((order.productionSheet?.revision || 0) !== revision) {
+      throw new Error('Another worksheet save was made. Copy your unsaved notes before reloading.');
+    }
+
+    const nextRevision = revision + 1;
+    const { lines, report } = prepareProductionSheet(order.items, entries);
+    const update = { productionSheet: { revision: nextRevision, lines, updatedAt: serverTimestamp() } };
+    if (annotationGrid) update.productionSheet.annotationGrid = annotationGrid;
+    if (publish) update.productionProgress = { ...report, publishedAt: serverTimestamp() };
+    transaction.update(ref, update);
+
+    const payments = [];
+    const previousLines = new Map((order.productionSheet?.lines || []).map(line => [line.key, line]));
+    for (const line of lines) {
+      const previous = previousLines.get(line.key);
+      const [product, variety, colour, size] = JSON.parse(line.key);
+      const item = [variety || product, colour, size].filter(Boolean).join(' / ');
+      for (const { key, label } of productionStages) {
+        const alreadyPaid = new Set((previous?.stages?.[key] || [])
+          .filter(task => task.paid).map(task => task.person.toLowerCase()));
+        for (const task of line.stages[key]) {
+          const person = task.person.toLowerCase();
+          if (!task.paid || alreadyPaid.has(person)) continue;
+          alreadyPaid.add(person);
+          payments.push({ staffMember: task.person, stage: label, item });
+        }
+      }
+    }
+    return { revision: nextRevision, payments };
   });
 }
 
@@ -262,4 +433,53 @@ export async function updateProgress(orderId, productKeyOrId, updates = {}, note
   order.timestamps = { ...(order.timestamps || {}), updated: new Date() }; // Use regular Date
 
   await setDoc(ref, order);
+}
+/**
+ * Update packaging status for an order
+ * @param {string} id - Order ID
+ * @param {string} status - New packaging status ('pending', 'processing', 'packed', 'hold')
+ */
+export async function updatePackagingStatus(id, status) {
+  const ref = doc(db, ORDERS, id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('Order not found');
+  const data = snap.data() || {};
+  
+  await updateDoc(ref, {
+    packagingStatus: status,
+    timestamps: {
+      ...withTSMerge(data.timestamps),
+      packagingUpdated: serverTimestamp()
+    },
+    history: [
+      ...(data.history || []),
+      { event: 'packaging_status_change', at: new Date(), status }
+    ]
+  });
+}
+
+/**
+ * Mark an order as packed (ready for shipping)
+ * @param {string} id - Order ID
+ */
+export async function markAsPacked(id) {
+  const ref = doc(db, ORDERS, id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('Order not found');
+  const data = snap.data() || {};
+  
+  await updateDoc(ref, {
+    packagingStatus: 'packed',
+    status: 'completed', // Move to completed so it appears in shipping
+    timestamps: {
+      ...withTSMerge(data.timestamps),
+      packed: serverTimestamp(),
+      completed: serverTimestamp()
+    },
+    history: [
+      ...(data.history || []),
+      { event: 'packed', at: new Date() },
+      { event: 'completed', at: new Date() }
+    ]
+  });
 }

@@ -7,7 +7,7 @@
  */
 export function formatDateToNZ(dateInput) {
   if (!dateInput) return '';
-  const date = new Date(dateInput);
+  const date = dateInput.toDate?.() || new Date(dateInput);
   if (isNaN(date.getTime())) return '';
   
   const day = String(date.getDate()).padStart(2, '0');
@@ -73,76 +73,103 @@ export function toTitleCase(str) {
 }
 
 /**
- * Generate the expected product image filename based on product type,
- * variety, and optional colour.
- * @param {string} productType  - e.g. "Beanies", "Jackets"
- * @param {string} varietyName  - e.g. "Koru Beanie", "Alpine Jacket"
- * @param {string|null} colourName - e.g. "Charcoal" or null
- * @returns {string}
+ * Generate picture filename - ALWAYS 3-part structure
+ * Pattern: ProductType-Variety-Colour.png
+ * 
+ * - If no variety → use "Base" (e.g., Coastal-Base-Black.png)
+ * - If no colour → use "Base" (e.g., Jacket-Arrowtown-Base.png)
+ * - Both present → normal (e.g., Jacket-Koru-Brown.png)
+ * 
+ * @param {string} productType - Product type (e.g., "Jackets", "Coastal")
+ * @param {string} varietyName - Variety name (e.g., "Koru", "Alpine")
+ * @param {string} colourName - Colour name (e.g., "Brown", "Black")
+ * @returns {string} Filename (e.g., "Jacket-Koru-Brown.png")
  */
 export function varietyToPictureFileName(productType, varietyName, colourName) {
   // Normalize productType to match filenames
-  let fileProductType = productType;
-  if (productType === "Beanies") fileProductType = "Beanie";
-  else if (productType === "Jackets") fileProductType = "Jacket";
-  else if (productType === "Shawls") fileProductType = "Shawl";
-  else if (productType === "Weekenders") fileProductType = "Weekender";
-  else if (productType === "House Socks") fileProductType = "House Socks";
-  else if (productType === "Kids Jackets") fileProductType = "Kids Jacket";
-  else if (productType === "Coastal") fileProductType = "Coastal";
+  const titleCaseType = toTitleCase(productType || "");
+  
+  let fileProductType = titleCaseType;
+  if (titleCaseType === "Beanies") fileProductType = "Beanie";
+  else if (titleCaseType === "Jackets") fileProductType = "Jacket";
+  else if (titleCaseType === "Shawls") fileProductType = "Shawl";
+  else if (titleCaseType === "Weekenders") fileProductType = "Weekender";
+  else if (titleCaseType === "House Socks") fileProductType = "House Socks";
+  else if (titleCaseType === "Kids Jackets") fileProductType = "Kids Jacket";
+  else if (titleCaseType === "Coastal") fileProductType = "Coastal";
+  else if (titleCaseType === "Rain Jackets") fileProductType = "Rain Jacket";
+  else if (titleCaseType === "Rain Jacket") fileProductType = "Rain Jacket";
+  else if (titleCaseType === "Station") fileProductType = "Station";
+  else if (titleCaseType === "Vest") fileProductType = "Vest";
+  else if (titleCaseType === "Vests") fileProductType = "Vest";
+  else if (titleCaseType === "Woodville Stitch") fileProductType = "Woodville Stitch";
 
-  // Remove common suffixes from varietyName and clean it
+  // Remove common suffixes from varietyName
   const suffixesToRemove = [
     ' Beanie', ' Beanies', ' Jacket', ' Jackets', ' Shawl', ' Shawls',
     ' Weekender', ' Weekenders', ' Coastal', ' House Socks', ' House Sock',
-    ' Kids Jacket', ' Kids Jackets'
+    ' Kids Jacket', ' Kids Jackets', ' Rain Jacket', ' Rain Jackets',
+    ' Station', ' Vest', ' Vests'
   ];
   
-  let cleanVariety = varietyName;
+  let cleanVariety = (varietyName || '').trim();
   suffixesToRemove.forEach(suffix => {
     if (cleanVariety.endsWith(suffix)) {
       cleanVariety = cleanVariety.slice(0, -suffix.length);
     }
   });
 
-  // Replace forward slashes with spaces
-  cleanVariety = cleanVariety.replace(/\//g, ' ');
+  // Clean both variety and colour - replace forward slashes with spaces
+  cleanVariety = cleanVariety.replace(/\//g, ' ').trim();
+  let cleanColour = (colourName || '').replace(/\//g, ' ').trim();
 
-  // Determine if we include colour in filename
-  const hasColour = colourName && colourName.trim() !== '' && colourName.toLowerCase() !== 'base';
-  
-  if (hasColour) {
-    const cleanColour = colourName.replace(/\//g, ' ');
-    return `${fileProductType}-${cleanVariety}-${cleanColour}.png`;
+  // If variety is empty or explicitly "BASE", use "Base"
+  if (!cleanVariety || cleanVariety.toUpperCase() === 'BASE') {
+    cleanVariety = 'Base';
   }
 
-  return `${fileProductType}-${cleanVariety}.png`;
+  // If colour is empty or explicitly "BASE", use "Base"
+  if (!cleanColour || cleanColour.toUpperCase() === 'BASE') {
+    cleanColour = 'Base';
+  }
+
+
+
+  // SPECIAL CASE: These products have variety/colour swapped in filenames
+  // In Firestore: variety="Black", colour="Base"
+  // In GitHub: ProductType-Base-Black.png
+  const swappedProducts = ['Coastal', 'Rain Jacket', 'Shawl', 'Station', 'Vest', 'Weekender', 'Woodville Stitch'];
+  if (swappedProducts.includes(fileProductType)) {
+    const temp = cleanVariety;
+    cleanVariety = cleanColour;
+    cleanColour = temp;
+  }
+  // Always return 3-part structure
+  return `${fileProductType}-${cleanVariety}-${cleanColour}.png`;
 }
 
 // ==== Order colour (shared across pages) ====
-const MK_LEFT_CLASSES = [
-  'mk-left-red', 'mk-left-blue', 'mk-left-green', 'mk-left-yellow',
-  'mk-left-orange', 'mk-left-purple', 'mk-left-teal', 'mk-left-pink',
-  'mk-left-brown', 'mk-left-cyan',
-];
-
-function __mkHashId(str = '') {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return h >>> 0;
-}
-
 const ORDER_COLOR_CLASSES = [
-  'order-color-red',
-  'order-color-blue',
-  'order-color-green',
-  'order-color-orange',
-  'order-color-purple',
-  'order-color-teal',
-  'order-color-pink',
-  'order-color-brown',
-  'order-color-cyan',
-  'order-color-lime'
+  'mk-left-red',      // #e03131 - Bright red
+  'mk-left-blue',     // #1c7ed6 - Medium blue
+  'mk-left-green',    // #2b8a3e - Forest green
+  'mk-left-yellow',   // #e0a800 - Gold yellow
+  'mk-left-orange',   // #f76707 - Bright orange
+  'mk-left-purple',   // #7048e8 - Medium purple
+  'mk-left-teal',     // #0ca678 - Teal
+  'mk-left-pink',     // #d6336c - Hot pink
+  'mk-left-brown',    // #795548 - Brown
+  'mk-left-cyan',     // #1098ad - Cyan
+  'mk-left-lime',     // #82c91e - Lime green
+  'mk-left-indigo',   // #4c6ef5 - Indigo
+  'mk-left-coral',    // #ff6b6b - Coral
+  'mk-left-violet',   // #9775fa - Violet
+  'mk-left-mint',     // #20c997 - Mint
+  'mk-left-mustard',  // #d4a017 - Mustard/gold (NEW)
+  'mk-left-burgundy', // #800020 - Burgundy/wine (NEW)
+  'mk-left-navy',     // #000080 - Navy blue (NEW)
+  'mk-left-sage',     // #87ae73 - Sage green (NEW)
+  'mk-left-slate'     // #708090 - Slate grey (NEW)
 ];
 
 /**
@@ -159,3 +186,101 @@ export function orderColorClass(orderId) {
   return ORDER_COLOR_CLASSES[index];
 }
 
+/**
+ * Calculate time elapsed since a date
+ * @param {Date|string|number} date - Date to calculate from
+ * @returns {string} Human-readable time string
+ */
+export function timeSince(date) {
+  if (!date) return '';
+  const dateObj = date.toDate?.() || new Date(date);
+  if (!Number.isFinite(dateObj.getTime())) return '';
+  const seconds = Math.floor((new Date() - dateObj) / 1000);
+  
+  const intervals = {
+    year: 31536000,
+    month: 2592000,
+    week: 604800,
+    day: 86400,
+    hour: 3600,
+    minute: 60
+  };
+  
+  for (const [unit, secondsInUnit] of Object.entries(intervals)) {
+    const interval = Math.floor(seconds / secondsInUnit);
+    if (interval >= 1) {
+      return `${interval} ${unit}${interval === 1 ? '' : 's'} ago`;
+    }
+  }
+  
+  return 'just now';
+}
+
+// === Normalisation helpers ===
+export const collapseSpaces = s => (s ?? '').toString().replace(/\s+/g, ' ').trim();
+export const toUpperNZ = s => collapseSpaces(s).toUpperCase(); // inventory storage
+export const toSentence = s => collapseSpaces(s).toLowerCase()
+  .replace(/\b([a-z])/g, (_, c) => c.toUpperCase());           // orders display
+
+// === Allowed character patterns (UPPERCASE storage) ===
+const NAME_RE = /^[A-Z0-9][A-Z0-9\s\/\-\(\)&'.,]*$/;
+
+export function validateInventoryName(kind, raw) {
+  const value = toUpperNZ(raw);
+  const ok = NAME_RE.test(value);
+  return { ok, value, error: ok ? '' : `${kind} contains unsupported characters.` };
+}
+
+// size sets you already use
+export const SIZE_SETS = {
+  STD: ['S','M','L','XL','XXL','3XL'],
+  ONE: ['ONE SIZE'],
+  KIDS: ['S','M','L','XL','XXL','3XL'], // adjust if you keep a kids-specific range
+};
+export function isValidSize(size) {
+  const s = toUpperNZ(size);
+  return SIZE_SETS.STD.includes(s) || SIZE_SETS.ONE.includes(s) || SIZE_SETS.KIDS.includes(s);
+}
+
+// Order records can contain keyed quantities or size maps from earlier versions.
+export function getOrderItemLines(items) {
+  const lines = [];
+  const add = (key, size, quantity) => {
+    const qty = Number(quantity);
+    if (!Number.isFinite(qty) || qty <= 0) return;
+    const [product, variety, colour, keySize] = String(key).split('|');
+    lines.push({ product, variety, colour, name: [product, variety, colour].filter(Boolean).join(' · '), size: size || keySize || '', qty });
+  };
+
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      if (!item) continue;
+      if (typeof item.key === 'string' && item.qty != null) {
+        add(item.key, '', item.qty);
+      } else {
+        for (const [size, qty] of Object.entries(item.sizes || {})) {
+          add(item.key || item.name || item.id || 'Unknown product', size, qty);
+        }
+      }
+    }
+  } else if (items && typeof items === 'object') {
+    for (const [key, value] of Object.entries(items)) {
+      if (value && typeof value === 'object') {
+        for (const [size, qty] of Object.entries(value)) add(key, size, qty);
+      } else {
+        add(key, '', value);
+      }
+    }
+  }
+  return lines;
+}
+
+export function calculateTotalItems(order) {
+  return getOrderItemLines(order.items).reduce((total, line) => total + line.qty, 0);
+}
+
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]);
+}

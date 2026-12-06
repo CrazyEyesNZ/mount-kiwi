@@ -7,7 +7,8 @@
   <title>Mount Kiwi — Intake</title>
 
   <!-- Global styles -->
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3.3.1-heading-icons" />
+  <link rel="stylesheet" href="css/preorder-overlay.css?v=3.3.1" />
 
   <!-- Page-specific light styles (order-card styles live in styles.css) -->
   <style>
@@ -148,36 +149,6 @@
       padding-bottom: 8px;
     }
 
-    /* Stats tiles */
-    .stats-summary {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      margin-bottom: 20px;
-    }
-
-    .stat-card {
-      background: var(--light-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      min-width: 120px;
-      padding: 16px;
-      text-align: center;
-    }
-
-    .stat-number {
-      color: var(--primary);
-      font-size: 1.5rem;
-      font-weight: 700;
-    }
-
-    .stat-label {
-      color: #666;
-      font-size: 0.8rem;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-
     /* Empty state */
     .empty-state {
       color: #666;
@@ -189,7 +160,6 @@
     /* Responsive tweaks */
     @media (max-width: 768px) {
       .intake-container { padding: 12px; }
-      .stats-summary { justify-content: center; }
     }
   </style>
 </head>
@@ -200,58 +170,26 @@
       <div class="logo">
         <img src="assets/icons/logo.png" alt="Mount Kiwi Logo" />
       </div>
-      <h1>Mount Kiwi</h1>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
     </div>
 
     <!-- Top navigation -->
-    <nav class="site-nav">
-      <ul>
-        <li>
-          <a href="orders.html" class="orders-nav">
-            <img src="assets/icons/order.png" alt="Orders" class="site-nav-icon" />
-            <span>Orders</span>
-          </a>
-        </li>
-        <li>
-          <a href="intake.html" class="intake-nav active">
-            <img src="assets/icons/intake.png" alt="Intake" class="site-nav-icon" />
-            <span>Intake</span>
-          </a>
-        </li>
-        <li>
-          <a href="progress.html" class="progress-nav">
-            <img src="assets/icons/progress.png" alt="Progress" class="site-nav-icon" />
-            <span>Progress</span>
-          </a>
-        </li>
-        <li>
-          <a href="packaging.html" class="packaging-nav">
-            <img src="assets/icons/packaging.png" alt="Packaging" class="site-nav-icon" />
-            <span>Packaging</span>
-          </a>
-        </li>
-        <li>
-          <a href="shipping.html" class="shipping-nav">
-            <img src="assets/icons/shipping.png" alt="Shipping" class="site-nav-icon" />
-            <span>Shipping</span>
-          </a>
-        </li>
-        <li>
-          <a href="analytics.html" class="analytics-nav">
-            <img src="assets/icons/analytics.png" alt="Analytics" class="site-nav-icon" />
-            <span>Analytics</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
+    <nav class="site-nav" aria-label="Rita workspace">
+  <ul>
+    <li><a href="intake.html?v=3.3.1-workspaces" class="intake-nav active" aria-current="page" aria-label="Intake"><img src="assets/icons/intake.png" class="site-nav-icon" alt=""><span>Intake</span></a></li>
+    <li><a href="progress.html?v=3.3.1-workspaces" class="progress-nav" aria-label="Progress"><img src="assets/icons/progress.png" class="site-nav-icon" alt=""><span>Progress</span></a></li>
+    <li><a href="packaging.html?v=3.3.1-workspaces" class="packaging-nav" aria-label="Packaging"><img src="assets/icons/packaging.png" class="site-nav-icon" alt=""><span>Packaging</span></a></li>
+    <li><a href="shipping.html?v=3.3.1-workspaces" class="shipping-nav" aria-label="Shipping"><img src="assets/icons/shipping.png" class="site-nav-icon" alt=""><span>Shipping</span></a></li>
+  </ul>
+</nav>
   </header>
 
   <!-- Main content -->
 <main class="intake-container">
-  <h1 style="color: var(--primary); margin-bottom: 30px;">📋 Intake Dashboard</h1>
+  <h1 style="color: var(--primary); margin-bottom: 30px;"><img src="assets/icons/intake.png" class="page-heading-icon" alt=""> Intake Dashboard</h1>
 
   <!-- Stats -->
-  <div id="stats-summary" class="stats-summary">
+  <div id="stats-summary" class="workflow-summary">
     <div class="stat-card">
       <div class="stat-number" id="stat-pending">-</div>
       <div class="stat-label">Pending Orders</div>
@@ -314,26 +252,7 @@
     </div>
   </div>
 
-  <!-- Small inline: set active nav item -->
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const currentPage = window.location.pathname.split('/').pop();
-      const navLinks = document.querySelectorAll('.site-nav a');
-      navLinks.forEach(link => link.classList.remove('active'));
-      const pageMap = {
-        'orders.html': '.orders-nav',
-        'packaging.html': '.packaging-nav',
-        'progress.html': '.progress-nav',
-        'shipping.html': '.shipping-nav',
-        'analytics.html': '.analytics-nav'
-      };
-      const activeSelector = pageMap[currentPage] || '.intake-nav';
-      const activeLink = document.querySelector(activeSelector);
-      if (activeLink) activeLink.classList.add('active');
-    });
-  </script>
-
   <!-- Page module: Intake UI (imports utils.js & order-model.js) -->
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=3.3.1-workspaces"></script>
 </body>
 </html>

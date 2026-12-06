@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mount Kiwi Shipping</title>
   <!-- Fixed CSS path -->
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3.3.1-heading-icons" />
   <style>
     /* Shipping-specific styles */
     .shipping-container {
@@ -80,24 +80,9 @@
       color: #999;
     }
 
-    /* Order Cards for Shipping */
     .shipping-order-card {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 8px;
       padding: 24px;
       margin-bottom: 20px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .shipping-order-card.urgent {
-      border-left: 4px solid #dc3545;
-      background: #fff5f5;
-    }
-
-    .shipping-order-card.today {
-      border-left: 4px solid #007bff;
-      background: #f0f8ff;
     }
 
     .order-header {
@@ -266,12 +251,7 @@
       background: var(--primary);
     }
 
-    /* Shipped Orders Section */
     .shipped-order {
-      background: #f8f9fa;
-      border: 1px solid #dee2e6;
-      border-left: 4px solid #6f42c1;
-      border-radius: 8px;
       padding: 16px;
       margin-bottom: 12px;
     }
@@ -348,18 +328,16 @@
       <div class="logo">
         <img src="assets/icons/logo.png" alt="Mount Kiwi Logo">
       </div>
-      <h1>Mount Kiwi</h1>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
     </div>
     
     <!-- Site navigation with icons on the right -->
-    <nav class="site-nav">
+    <nav class="site-nav" aria-label="Rita workspace">
   <ul>
-    <li><a href="orders.html" class="orders-nav"><img src="assets/icons/order.png" class="site-nav-icon" alt=""><span>Orders</span></a></li>
-    <li><a href="intake.html" class="intake-nav"><img src="assets/icons/intake.png" class="site-nav-icon" alt=""><span>Intake</span></a></li>
-    <li><a href="progress.html" class="progress-nav"><img src="assets/icons/progress.png" class="site-nav-icon" alt=""><span>Progress</span></a></li>
-    <li><a href="packaging.html" class="packaging-nav"><img src="assets/icons/packaging.png" class="site-nav-icon" alt=""><span>Packaging</span></a></li>
-    <li><a href="shipping.html" class="shipping-nav active"><img src="assets/icons/shipping.png" class="site-nav-icon" alt=""><span>Shipping</span></a></li>
-    <li><a href="analytics.html" class="analytics-nav"><img src="assets/icons/analytics.png" class="site-nav-icon" alt=""><span>Analytics</span></a></li>
+    <li><a href="intake.html?v=3.3.1-workspaces" class="intake-nav" aria-label="Intake"><img src="assets/icons/intake.png" class="site-nav-icon" alt=""><span>Intake</span></a></li>
+    <li><a href="progress.html?v=3.3.1-workspaces" class="progress-nav" aria-label="Progress"><img src="assets/icons/progress.png" class="site-nav-icon" alt=""><span>Progress</span></a></li>
+    <li><a href="packaging.html?v=3.3.1-workspaces" class="packaging-nav" aria-label="Packaging"><img src="assets/icons/packaging.png" class="site-nav-icon" alt=""><span>Packaging</span></a></li>
+    <li><a href="shipping.html?v=3.3.1-workspaces" class="shipping-nav active" aria-current="page" aria-label="Shipping"><img src="assets/icons/shipping.png" class="site-nav-icon" alt=""><span>Shipping</span></a></li>
   </ul>
 </nav>
 
@@ -367,7 +345,7 @@
 
   <!-- Main content -->
   <main class="shipping-container">
-    <h1 style="color: var(--primary); margin-bottom: 30px;">🚚 Shipping Management Dashboard</h1>
+    <h1 style="color: var(--primary); margin-bottom: 30px;"><img src="assets/icons/shipping.png" class="page-heading-icon" alt=""> Shipping Management Dashboard</h1>
     
     <!-- Shipping Overview Cards -->
     <div class="shipping-overview">
@@ -435,12 +413,7 @@
             </div>
             <div>
               <h4>TO:</h4>
-              <p id="label-recipient">
-                <strong>[Customer Name]</strong><br>
-                [Address Line 1]<br>
-                [Address Line 2]<br>
-                [City, Country, Postal Code]
-              </p>
+              <p id="label-recipient"></p>
             </div>
           </div>
           
@@ -472,31 +445,6 @@
 
   <!-- Active page management script -->
   <script>
-    // Set active nav item for current page
-    document.addEventListener('DOMContentLoaded', () => {
-      const currentPage = window.location.pathname.split('/').pop();
-      const navLinks = document.querySelectorAll('.site-nav a');
-      
-      // Remove active class from all links
-      navLinks.forEach(link => link.classList.remove('active'));
-      
-      // Add active class to current page link
-      const pageMap = {
-        'orders.html': '.orders-nav',
-        'packaging.html': '.packaging-nav', 
-        'progress.html': '.progress-nav',
-        'shipping.html': '.shipping-nav',
-        'analytics.html': '.analytics-nav'
-      };
-      
-      const activeSelector = pageMap[currentPage] || '.shipping-nav';
-      const activeLink = document.querySelector(activeSelector);
-      if (activeLink) {
-        activeLink.classList.add('active');
-      }
-    });
-
-    // Modal functions
     function closeModal(modalId) {
       document.getElementById(modalId).style.display = 'none';
     }
@@ -523,55 +471,39 @@
 
   <!-- Main shipping functionality -->
   <script type="module">
-    console.log('🔥 Shipping page loading...');
     
     try {
-      // Import required modules
-      console.log('📦 Importing modules...');
-      
-      const { fetchAllOrders, markShipped } = await import('./js/order-model.js');
-      const { formatDateToNZ, formatDateTime } = await import('./js/utils.js');
-      
-      console.log('✅ All modules imported');
-      
-      // Initialize shipping dashboard
-      await initShippingPage();
-      
-      async function initShippingPage() {
-        console.log('🏗️ Initializing shipping dashboard...');
-        
-        try {
-          // Fetch all orders
-          const allOrders = await fetchAllOrders();
-          console.log(`📊 Loaded ${allOrders.length} total orders`);
-          
-          // Filter orders by shipping status
-          const readyToShip = allOrders.filter(order => order.status === 'completed');
-          const recentlyShipped = allOrders.filter(order => order.status === 'shipped')
-            .sort((a, b) => {
-              const dateB = b.timestamps?.shipped?.toDate?.() || new Date(b.timestamps?.shipped || 0);
-              const dateA = a.timestamps?.shipped?.toDate?.() || new Date(a.timestamps?.shipped || 0);
-              return dateB - dateA;
-            })
-            .slice(0, 10); // Show last 10 shipped orders
-          
-          console.log(`📦 ${readyToShip.length} orders ready to ship`);
-          console.log(`✅ ${recentlyShipped.length} recently shipped orders`);
-          
-          // Update overview cards
-          updateOverviewCards(readyToShip, recentlyShipped);
-          
-          // Render shipping lists
-          renderReadyToShipList(readyToShip);
-          renderShippedOrdersList(recentlyShipped);
-          
-          console.log('✅ Shipping dashboard initialized');
-          
-        } catch (error) {
-          throw new Error(`Failed to load shipping data: ${error.message}`);
+      await import('./js/colour-utils.js');
+      const { subscribeAllOrders, markShipped } = await import('./js/order-model.js?v=3.3.1-workspaces');
+      const { calculateTotalItems, escapeHtml, formatDateToNZ, formatDateTime, getOrderItemLines, orderColorClass } = await import('./js/utils.js');
+
+      const ordersById = new Map();
+      const shippingOrders = new Set();
+      subscribeAllOrders(allOrders => {
+        ordersById.clear();
+        for (const order of allOrders) {
+          ordersById.set(order.id, order);
+          if (order.status === 'shipped') shippingOrders.delete(order.id);
         }
-      }
-      
+
+        const readyToShip = allOrders.filter(order => order.status === 'completed');
+        const recentlyShipped = allOrders.filter(order => order.status === 'shipped')
+          .sort((a, b) => {
+            const dateB = b.timestamps?.shipped?.toDate?.() || new Date(b.timestamps?.shipped || 0);
+            const dateA = a.timestamps?.shipped?.toDate?.() || new Date(a.timestamps?.shipped || 0);
+            return dateB - dateA;
+          })
+          .slice(0, 10); // Show last 10 shipped orders
+
+        updateOverviewCards(readyToShip, recentlyShipped);
+
+        renderReadyToShipList(readyToShip);
+        renderShippedOrdersList(recentlyShipped);
+      }, error => {
+        console.error('Shipping updates unavailable:', error);
+        document.getElementById('ready-to-ship-list').textContent = 'Shipping updates unavailable.';
+      });
+
       function updateOverviewCards(readyOrders, shippedOrders) {
         const today = new Date();
         const todayStr = today.toISOString().split('T')[0];
@@ -582,6 +514,7 @@
         
         readyOrders.forEach(order => {
           const shipDate = new Date(order.meta?.shipDate || '');
+          if (!Number.isFinite(shipDate.getTime())) return;
           const shipDateStr = shipDate.toISOString().split('T')[0];
           
           if (shipDateStr === todayStr) {
@@ -593,6 +526,7 @@
         
         shippedOrders.forEach(order => {
           const shippedDate = order.timestamps?.shipped?.toDate?.() || new Date(order.timestamps?.shipped || 0);
+          if (!Number.isFinite(shippedDate.getTime())) return;
           const shippedDateStr = shippedDate.toISOString().split('T')[0];
           
           if (shippedDateStr === todayStr) {
@@ -621,7 +555,27 @@
           return dateA - dateB;
         });
         
+        const forms = new Map([...container.querySelectorAll('select[data-order], input[data-order]')]
+          .map(field => [field.dataset.order + '|' + field.className, field.value]));
+        const active = document.activeElement;
+        const focused = container.contains(active) && active.matches('select, input')
+          ? active.dataset.order + '|' + active.className : null;
+        const selection = focused && active.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
         container.innerHTML = sortedOrders.map(order => createReadyToShipCard(order)).join('');
+        for (const field of container.querySelectorAll('select[data-order], input[data-order]')) {
+          const key = field.dataset.order + '|' + field.className;
+          if (forms.has(key)) field.value = forms.get(key);
+          if (key === focused) {
+            field.focus({ preventScroll: true });
+            if (selection) field.setSelectionRange(...selection);
+          }
+        }
+        for (const button of container.querySelectorAll('.btn-ship')) {
+          if (shippingOrders.has(button.dataset.order)) {
+            button.disabled = true;
+            button.textContent = 'Shipping…';
+          }
+        }
       }
       
       function createReadyToShipCard(order) {
@@ -630,12 +584,12 @@
         const isToday = shipDate.toDateString() === today.toDateString();
         const isOverdue = shipDate < today;
         
-        let cardClass = 'shipping-order-card';
+        let cardClass = 'shipping-order-card order-entry-card ' + escapeHtml(order.meta?.colorClass || orderColorClass(order.id));
         let priorityClass = 'normal';
         let priorityText = 'Normal';
         
         if (isOverdue) {
-          cardClass += ` urgent ${orderColorClass(order.id)}`;
+          cardClass += ' urgent';
           priorityClass = 'urgent';
           priorityText = 'Overdue';
         } else if (isToday) {
@@ -720,16 +674,20 @@
           const shortId = order.id.slice(-6);
           const shippedDate = order.timestamps?.shipped?.toDate?.() || new Date(order.timestamps?.shipped || 0);
           const carrier = order.meta?.carrier || 'Unknown';
-          const trackingUrl = generateTrackingUrl(carrier, 'TRACK123456');
+          const tracking = String(order.meta?.trackingNumber || '').trim();
+          const trackingUrl = tracking && generateTrackingUrl(carrier, encodeURIComponent(tracking));
+          const trackingDetails = trackingUrl
+            ? '<a href="' + trackingUrl + '" target="_blank" rel="noopener noreferrer" class="tracking-link">' + escapeHtml(tracking) + '</a>'
+            : escapeHtml(tracking || 'Tracking not recorded');
           
           return `
-            <div class="shipped-order">
+            <div class="shipped-order order-entry-card ${escapeHtml(order.meta?.colorClass || orderColorClass(order.id))}">
               <div class="shipped-header">
                 <div>
                   <strong>${order.meta?.name || 'Order'} (#${shortId})</strong>
                   <span style="margin-left: 12px; color: #666;">via ${carrier}</span>
                 </div>
-                <a href="${trackingUrl}" target="_blank" class="tracking-link">TRACK123456</a>
+                ${trackingDetails}
               </div>
               <div style="font-size: 0.9rem; color: #666;">
                 Shipped: ${formatDateTime(shippedDate)} • ${calculateTotalItems(order)} items
@@ -739,40 +697,16 @@
         }).join('');
       }
       
-      function calculateTotalItems(order) {
-        if (!order.items) return 0;
-        
-        if (Array.isArray(order.items)) {
-          return order.items.reduce((sum, item) => {
-            return sum + Object.values(item.sizes || {}).reduce((s, qty) => s + (qty || 0), 0);
-          }, 0);
-        } else {
-          return Object.values(order.items).reduce((sum, sizes) => {
-            return sum + Object.values(sizes).reduce((s, qty) => s + (qty || 0), 0);
-          }, 0);
-        }
-      }
       
       function createItemsSummary(order) {
-        if (!order.items) return '<em>No items found</em>';
-        
-        if (Array.isArray(order.items)) {
-          return order.items.map(item => {
-            const sizesText = Object.entries(item.sizes || {})
-              .map(([size, qty]) => `${size}(${qty})`)
-              .join(', ');
-            return `<div class="item-line"><span>${item.name || item.id}</span><span>${sizesText}</span></div>`;
-          }).join('');
-        } else {
-          return Object.entries(order.items).map(([productId, sizes]) => {
-            const sizesText = Object.entries(sizes)
-              .map(([size, qty]) => `${size}(${qty})`)
-              .join(', ');
-            return `<div class="item-line"><span>${productId}</span><span>${sizesText}</span></div>`;
-          }).join('');
-        }
+        const lines = getOrderItemLines(order.items);
+        if (!lines.length) return '<em>No items found</em>';
+        return lines.map(({ name, size, qty }) =>
+          '<div class="item-line"><span>' + escapeHtml(name) + '</span><span>' +
+          escapeHtml(size ? size + ' (' + qty + ')' : qty) + '</span></div>'
+        ).join('');
       }
-      
+
       function generateTrackingUrl(carrier, trackingNumber) {
         const urls = {
           'DHL': `https://www.dhl.com/nz-en/home/tracking/tracking-express.html?submit=1&tracking-id=${trackingNumber}`,
@@ -781,7 +715,7 @@
           'NZ Post': `https://tools.nzpost.co.nz/tracking/item/${trackingNumber}`,
           'CourierPost': `https://www.courierpost.co.nz/tools/tracking?trackingId=${trackingNumber}`
         };
-        return urls[carrier] || '#';
+        return Object.hasOwn(urls, carrier) ? urls[carrier] : '';
       }
       
       // Global functions for button handlers
@@ -810,6 +744,7 @@
           return;
         }
         
+        shippingOrders.add(orderId);
         shipButton.disabled = true;
         shipButton.textContent = '⌛ Shipping...';
         
@@ -820,36 +755,50 @@
             shippedDate: new Date(shipDate)
           });
           
-          console.log(`✅ Order ${orderId} marked as shipped`);
           
-          // Refresh the page to update the lists
-          location.reload();
+
           
         } catch (error) {
           console.error('❌ Failed to ship order:', error);
           alert('Failed to ship order: ' + error.message);
           
-          shipButton.disabled = false;
-          shipButton.textContent = '🚚 Ship Order';
+          shippingOrders.delete(orderId);
+          const currentButton = document.querySelector(`button[data-order="${orderId}"]`) || shipButton;
+          currentButton.disabled = false;
+          currentButton.textContent = '🚚 Ship Order';
         }
       };
       
       window.generateLabel = function(orderId) {
-        // This would normally fetch actual customer address data
-        document.getElementById('label-recipient').innerHTML = `
-          <strong>Sample Customer</strong><br>
-          123 Customer Street<br>
-          Customer City<br>
-          Auckland, New Zealand 1010
-        `;
+        const order = ordersById.get(orderId);
+        if (!order) return;
+
+        const meta = order.meta || {};
+        const formValue = selector => document.querySelector(selector + '[data-order="' + CSS.escape(orderId) + '"]')?.value.trim();
+        const address = meta.shippingAddress || order.shippingAddress;
+        const addressLines = typeof address === 'string' ? [address] : [
+          address?.line1, address?.line2, address?.suburb, address?.city,
+          address?.postcode, address?.country,
+        ];
+        const carrier = formValue('select') || meta.carrier;
+        const tracking = formValue('.tracking-input') || meta.trackingNumber;
+        const shipDate = formValue('.date-input') || order.timestamps?.shipped || meta.shipDate;
+
+        const recipient = document.getElementById('label-recipient');
+        recipient.replaceChildren();
+        const name = document.createElement('strong');
+        name.textContent = meta.recipientName || address?.name || '';
+        if (name.textContent) recipient.append(name, document.createElement('br'));
+        const recordedAddress = addressLines.filter(Boolean);
+        recipient.append(recordedAddress.length ? recordedAddress.join('\n') : 'Recipient address not recorded');
+        recipient.style.whiteSpace = 'pre-line';
         document.getElementById('label-order-id').textContent = orderId.slice(-6);
-        document.getElementById('label-ship-date').textContent = new Date().toLocaleDateString();
-        document.getElementById('label-carrier').textContent = 'DHL Express';
-        document.getElementById('label-tracking').textContent = 'TRACKING: TRACK123456';
-        
+        document.getElementById('label-ship-date').textContent = shipDate ? formatDateToNZ(shipDate) : 'Not recorded';
+        document.getElementById('label-carrier').textContent = carrier || 'Not selected';
+        document.getElementById('label-tracking').textContent = tracking ? 'TRACKING: ' + tracking : 'Tracking not recorded';
         document.getElementById('labelModal').style.display = 'block';
       };
-      
+
     } catch (error) {
       console.error('❌ Shipping page initialization failed:', error);
       

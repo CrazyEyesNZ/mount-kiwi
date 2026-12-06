@@ -1,10 +1,51 @@
 // js/render-products.js
 
 import { colourToPictureFileName, varietyToPictureFileName } from "./utils.js";
-import { getSectionTotals, setProductMetadata, removeFromOrderMultiple, getCurrentOrder } from "./order-service.js";
+import { getSectionTotals, setProductMetadata, getCurrentOrder } from "./order-service.js";
+import { resolveAssetUrl } from "./data-service.js";
+
+// Inventory can hold the sellable variants even when the catalog has only a product heading.
+export function fillEmptyCatalogSections(products, inventory) {
+  const variantsByProduct = new Map();
+  for (const row of Object.values(inventory)) {
+    const key = row.productType.toUpperCase();
+    if (!variantsByProduct.has(key)) variantsByProduct.set(key, []);
+    variantsByProduct.get(key).push(row);
+  }
+
+  const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL', '5XL'];
+  return products.map(product => {
+    if (product.varieties?.some(variety => variety.colours?.length)) return product;
+    const key = product.id.trim().toUpperCase();
+    const variants = variantsByProduct.get(key);
+    if (!variants?.length) return product;
+
+    const varieties = new Map();
+    const sizes = new Set();
+    const availableSizes = new Map();
+    for (const { variety, colour, size } of variants) {
+      if (!varieties.has(variety)) varieties.set(variety, new Set());
+      varieties.get(variety).add(colour);
+      sizes.add(size);
+      const rowKey = JSON.stringify([variety, colour]);
+      if (!availableSizes.has(rowKey)) availableSizes.set(rowKey, new Set());
+      availableSizes.get(rowKey).add(size);
+    }
+    const rank = size => sizeOrder.includes(size) ? sizeOrder.indexOf(size) : sizeOrder.length;
+    return {
+      ...product,
+      iconPath: key === 'KIDS VESTS' ? 'Vest.png' : product.iconPath,
+      sizes: [...sizes].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true })),
+      varieties: [...varieties].map(([name, colours]) => ({ name, colours: [...colours] })),
+      availableSizes,
+    };
+  });
+}
 
 // Global variables to store product data
 let globalProductSizes = {};
+let globalTotalsRows = {}; // productId -> totalsRow element
+
 
 /**
  * Add or remove highlighting for inputs with values above 0
@@ -22,21 +63,27 @@ function updateInputHighlighting(input) {
  * Recalculate section totals
  */
 function recalcSectionTotals(productId) {
-  const section = document.querySelector(`[data-product-id="${productId}"]`);
-  if (!section) return;
-  const sizes = globalProductSizes[productId];
-  if (!sizes) return;
-  
-  const totals = sizes.reduce((acc, sz) => (acc[sz] = 0, acc), {});
-  section.querySelectorAll('.size-input').forEach(inp => {
-    const sz = inp.dataset.size;
-    totals[sz] = (totals[sz] || 0) + (parseInt(inp.value) || 0);
-  });
-  sizes.forEach(sz => {
-    const cell = section.querySelector(`.totals-row div[data-size="${sz}"]`);
-    if (cell) cell.textContent = totals[sz];
+  const sizes = globalProductSizes?.[productId];
+  if (!Array.isArray(sizes) || sizes.length === 0) return;
+
+  // Source of truth: order-service currentOrder aggregation
+  const totals = getSectionTotals(productId) || {};
+
+  // Use cached element reference first (no DOM guessing)
+  const totalsRow = globalTotalsRows?.[productId];
+  if (!totalsRow) {
+    console.warn(`[recalcTotals] Totals row ref missing for: ${productId}`);
+    return;
+  }
+
+  sizes.forEach((sz) => {
+    const cell = totalsRow.querySelector(`[data-size="${CSS.escape(sz)}"]`);
+    if (!cell) return;
+    cell.textContent = String(parseInt(totals[sz], 10) || 0);
   });
 }
+
+
 
 /**
  * Load saved quantities from localStorage and populate input fields
@@ -87,7 +134,7 @@ function loadSavedQuantities() {
  * Render the full product catalog into the #productPanel container
  * @param {Array<Object>} products - array of product objects from Firestore
  */
-export function renderProducts(products) {
+export function renderProducts(products, inventory = {}) {
   const panel = document.getElementById("productPanel");
   panel.innerHTML = "";
 
@@ -132,8 +179,22 @@ export function renderProducts(products) {
 
     const icon = document.createElement("img");
     icon.classList.add("icon");
-    const iconName = product.id.replace(/\s+/g, '');
-    icon.src = `assets/icons/${iconName}.png`;
+    
+    // USE GITHUB URL - Check if product has iconPath in Firestore
+    if (product.iconPath) {
+      // iconPath from Firestore is just filename, add folder path
+      icon.src = resolveAssetUrl(`assets/icons/${product.iconPath}`);
+    } else {
+      // Fallback to generated filename, preserving spaces
+      // Convert to Title Case: HOUSE SOCKS → House Socks → House Socks.png
+      const productName = product.name || product.type || product.id;
+      const titleCase = productName
+        .toLowerCase()
+        .split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+      icon.src = resolveAssetUrl(`assets/icons/${titleCase}.png`);
+    }
     icon.alt = product.name;
 
     // Split the title and product type - position product type to the right of icon
@@ -177,9 +238,17 @@ export function renderProducts(products) {
     section.append(header);
 
     // Rows
-    const varieties = product.varieties || [];
-    varieties.forEach((variety) => {
-      (variety.colours || []).forEach((colourName) => {
+    // Rows (sorted Variety → Colour)
+const varieties = [...(product.varieties || [])]
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+varieties.forEach((variety) => {
+  const colours = [...(variety.colours || [])]
+    .sort((a, b) => String(a).localeCompare(String(b), undefined, { sensitivity: "base" }));
+
+  colours.forEach((colourName) => {
+    // build row...
+
         const row = document.createElement("div");
         row.classList.add("colour-row");
         row.style.gridTemplateColumns = dataRowCols;
@@ -188,7 +257,8 @@ export function renderProducts(products) {
         productPicture.classList.add("product-picture");
 
         let pictureFileName = varietyToPictureFileName(product.id, variety.name, colourName);
-        productPicture.src = `assets/pictures/${pictureFileName}`;
+        // USE GITHUB URL
+        productPicture.src = resolveAssetUrl(`assets/pictures/${pictureFileName}`);
         productPicture.alt = variety.name;
 
         let fallbackAttempt = 0;
@@ -225,13 +295,26 @@ export function renderProducts(products) {
             });
 
             pictureFileName = varietyToPictureFileName(product.id, variety.name, null);
-            this.src = `assets/pictures/${pictureFileName}`;
+            // USE GITHUB URL for fallback
+            this.src = resolveAssetUrl(`assets/pictures/${pictureFileName}`);
             return;
           }
 
           if (fallbackAttempt === 2) {
-            const iconName = product.id.replace(/\s+/g, '');
-            this.src = `assets/icons/${iconName}.png`;
+            // USE GITHUB URL for icon fallback
+            if (product.iconPath) {
+              // iconPath from Firestore is just filename, add folder path
+              this.src = resolveAssetUrl(`assets/icons/${product.iconPath}`);
+            } else {
+              // Generate filename preserving spaces
+              const productName = product.name || product.type || product.id;
+              const titleCase = productName
+                .toLowerCase()
+                .split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ');
+              this.src = resolveAssetUrl(`assets/icons/${titleCase}.png`);
+            }
             this.alt = product.name + " icon";
             this.onerror = null;
           }
@@ -243,7 +326,8 @@ export function renderProducts(products) {
 
         const swatch = document.createElement("img");
         swatch.classList.add("colour-swatch");
-        swatch.src = `assets/colours/${colourToPictureFileName(colourName)}`;
+        // USE GITHUB URL for colour swatches
+        swatch.src = resolveAssetUrl(`assets/colours/${colourToPictureFileName(colourName)}`);
         swatch.alt = colourName;
 
         const colourText = document.createElement("div");
@@ -252,19 +336,29 @@ export function renderProducts(products) {
 
         row.append(productPicture, nameEl, swatch, colourText);
 
+        const available = product.availableSizes?.get(JSON.stringify([variety.name, colourName]));
         sizes.forEach((sz) => {
+          if (available && !available.has(sz)) {
+            row.append(document.createElement('span'));
+            return;
+          }
           const input = document.createElement("input");
           input.type = "number";
           input.classList.add("size-input");
           input.value = 0;
           input.min = 0;
           input.dataset.size = sz;
+          const inventoryKey = [product.id, variety.name, colourName, sz].map(value => String(value).trim().toUpperCase()).join('|');
+          if (inventory[inventoryKey]?.discontinued) {
+            input.disabled = true;
+            input.title = 'Discontinued';
+          }
           
           // Add event listeners for highlighting and totals
           input.addEventListener('input', () => {
-            updateInputHighlighting(input); // Add highlighting
-            recalcSectionTotals(product.id);
+            updateInputHighlighting(input); // highlighting only
           });
+
           
           // Also check on blur to handle manual typing
           input.addEventListener('blur', () => {
@@ -302,6 +396,7 @@ export function renderProducts(products) {
     });
 
     section.append(totalsRow);
+    globalTotalsRows[product.id] = totalsRow;
     panel.append(section);
   });
 
@@ -314,7 +409,29 @@ export function renderProducts(products) {
   // Load saved quantities from localStorage and populate input fields
   loadSavedQuantities();
 
+  // initial paint after inputs are populated
+requestAnimationFrame(() => {
+  products.forEach(p => recalcSectionTotals(p.id));
+});
+
+
+// repaint whenever order-service changes (remove buttons, typing, populateFromItems, etc.)
+if (!document.documentElement.dataset.mkTotalsHooked) {
   document.addEventListener('orderUpdated', () => {
-    products.forEach(p => recalcSectionTotals(p.id));
+    requestAnimationFrame(() => {
+      document.querySelectorAll('[data-product-id]').forEach(section => {
+        recalcSectionTotals(section.dataset.productId);
+      });
+    });
   });
+
+  document.documentElement.dataset.mkTotalsHooked = 'true';
+}
+
+
+  
+  // Log completion info for debugging
+  const totalInputs = document.querySelectorAll('.size-input').length;
+  const totalTotalsRows = document.querySelectorAll('.totals-row').length;
+  console.log(`[renderProducts] Complete: ${products.length} products, ${totalInputs} inputs, ${totalTotalsRows} totals rows`);
 }

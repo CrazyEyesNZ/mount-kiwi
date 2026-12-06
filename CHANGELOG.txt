@@ -1,0 +1,53 @@
+2026-12-05
+- Updated run.bat to serve the folder containing the launcher on port 8000.
+- Removed redundant dashboard startup, Inventory refreshes and edit wiring, and duplicate Orders tooltips. Shared the Shipping and Progress item-count calculation and removed unused order helpers.
+- Restored Analytics navigation, active page indicators and Orders history. Fixed item counts and Shipping labels, kept packed orders visible, and replaced sample analytics with order data.
+- Kept the full site navigation within narrow screens and preserved accessible names for icon-only links.
+- Kept Logs controls and summary within the phone viewport and made wide tables scroll within their panel.
+- Removed unused order helpers, colour lookup exports, dashboard styles and an undisplayed Progress total. Consolidated order update event dispatch while preserving startup and saved-order handling.
+- Added v3.1.0 beside Mount Kiwi on all nine app pages. Removed obsolete tooltip debug code, one-use startup wrappers, and unused helpers.
+- Versioned app navigation and stylesheet URLs so browsers can request the v3.1.0 release without reusing older page URLs.
+- Aligned header height and navigation on pages with and without vertical scrollbars. Kept long dashboards scrollable and moved the phone-width Orders product shortcuts below the shared header.
+- Fixed inline Stock and Make Target saves, live Inventory gap and status, and loading saved sales for every year. Inventory dialogs now edit the displayed year and preserve earlier sales when a variant is renamed.
+- Released v3.1.1 for the Inventory fixes and updated the header labels and release URLs.
+- Released v3.1.2. Inventory Gap now shows stock minus Make Target with a plus sign above target. Projected 150% consistently uses sales for the displayed year, rounded to whole units.
+- Released v3.1.3. Inventory Gap shows positive counts without a plus sign. Orders loads quantities once on open and saves edits in order so older snapshots cannot overwrite the quantity being edited.
+- Released v3.2.0. Intake now opens print-ready production worksheets for accepted orders. Rita can record assignments, paid marks, highlights and QC and publish a readable QC, assignment and payment-status summary to Progress without editing ordered quantities.
+- Released v3.2.1. Moved the production worksheet into Progress and matched its grid to the paper form. Progress shows accepted orders using their shared colours, and Recent Activity now lives in Logs.
+- Released v3.2.2. Progress shows individual order cards with the Orders styling. Orders, Intake, Progress, Packaging and Shipping share the card shell and the saved order colours.
+- Released v3.2.3. Order Setup is the Orders landing view. Resume, Edit and View switch to the editor within Orders, and returning to setup flushes pending draft edits.
+- Released v3.2.4. Progress uses the same compact styling as Intake for its In Progress, Completed and Shipped summary boxes.
+- Released v3.2.5. Centered the three Progress summary boxes.
+- Released v3.3.0. Used the supplied production worksheet layout with locked order columns, two assignment slots per stage, staff suggestions, pen and highlighter tools, and saved notes and marks. Qty ticks and staff highlights feed the published Progress summary.
+- Released v3.3.1. Simplified the worksheet header and actions. Worksheet edits save automatically and update live Progress. Orders, Intake View and the worksheet use the same colour strip with left-aligned details and counts.
+- Right-aligned item and line counts in the shared order header in Orders, Intake View and the production worksheet.
+- Matched the production worksheet to the app theme and gave the highlighters text cursors and Erase an eraser cursor.
+- Added optional worksheet name tooltips, logged staff additions and newly paid assignments, and matched the Product and Colour cells to the rest of the grid.
+- Made worksheet name tips instant. Committed payment logs with the worksheet save and made Logs update live with local-date filters and corrected refresh pagination.
+- Moved the production worksheet instructions above the grid.
+- Aligned the worksheet instructions with the bottom of the action buttons so the grid starts directly below the toolbar.
+- Aligned the production worksheet instructions with the left edge of the grid.
+- Separated worksheet saves from payment logging and let users stay or leave when a save or log is blocked.
+- Grouped production worksheet varieties under product-type headings on screen and in print.
+- Standardized pencil circles around worksheet quantities, including previously recognized circles.
+- Added printable, order-specific item QC tags to Progress.
+- Matched the main page heading icons to the navigation icons across the app.
+- Aligned the Order Setup icon explicitly and refreshed Orders navigation URLs so the updated heading loads.
+- Added a side-by-side QC tag item list and preview with selection required before printing.
+- Split navigation into Nikki and Rita workspaces, added a launcher for both, and showed live production activity in Nikki's Analytics.
+- Replaced the workspace chooser with direct Nikki and Rita launchers that share the local server.
+- Replaced Analytics with Rita’s Activity, showing current work and recent recorded milestones in NZ time.
+- Renamed the page Activity and grouped live QC and milestones by order.
+- Applied the shared order colours to the Activity cards.
+- Added Orders-style product category navigation icons to Inventory and linked them to its category filter.
+- Made Inventory product icons smoothly scroll to their table sections while preserving filters.
+- Restored missing Kids Vests order rows from active inventory variants when the product catalog has no orderable rows.
+- Added suggestions and free entry for Add Inventory Line fields and removed sales entry from the Add form.
+- Made product navigation tooltips appear immediately on Orders and Inventory.
+- Moved Inventory product navigation into the header using the Orders layout.
+- Added line and colour discontinuation, retained stock in Inventory, and recorded inventory line dates and changes.
+- Logged inventory line additions, edits, discontinuations and deletions, and removed sales from the inventory overlay.
+- Returned Nikki to Order Setup after submitting an order to Intake.
+- Added product-type icons, variety photos, and colour swatches to the Inventory table.
+- Showed recent inventory additions in Logs from their saved creation dates, even if a separate system log is missing.
+- Added live shared-data updates to Inventory, Shipping, and the activity sections in Logs.

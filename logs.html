@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="favicon.ico">
+  <title>Mount Kiwi System Logs</title>
+  <link rel="stylesheet" href="styles.css?v=3.3.1-heading-icons" />
+</head>
+<body data-page="logs">
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="logo">
+        <img src="assets/icons/logo.png" alt="Mount Kiwi Logo">
+      </div>
+      <h1>Mount Kiwi <span class="app-version">v3.3.1</span></h1>
+    </div>
+
+    <!-- Right site nav -->
+    <nav class="site-nav" aria-label="Nikki workspace">
+  <ul>
+    <li><a href="orders.html?v=3.3.1-workspaces" class="orders-nav" aria-label="Orders"><img src="assets/icons/order.png" class="site-nav-icon" alt=""><span>Orders</span></a></li>
+    <li><a href="analytics.html?v=3.3.1-order-activity" class="analytics-nav" aria-label="Activity"><img src="assets/icons/analytics.png" class="site-nav-icon" alt=""><span>Activity</span></a></li>
+    <li><a href="inventory.html?v=3.3.1-workspaces" class="inventory-nav" aria-label="Inventory"><img src="assets/icons/inventory.png" alt="Inventory" class="site-nav-icon"><span>Inventory</span></a></li>
+    <li><a href="logs.html?v=3.3.1-workspaces" class="logs-nav active" aria-current="page" aria-label="Logs"><img src="assets/icons/logs.png" alt="Logs" class="site-nav-icon"><span>Logs</span></a></li>
+  </ul>
+</nav>
+  </header>
+
+  <!-- Main content -->
+  <div class="logs-container">
+    <div class="logs-header">
+      <h2><img src="assets/icons/logs.png" class="page-heading-icon" alt=""> System Activity Logs</h2>
+      <div class="logs-controls">
+        <button id="refreshLogs" class="btn-primary">Refresh</button>
+        <button id="clearLogs" class="btn-danger">Clear Old Logs</button>
+        <button id="exportLogs" class="btn-secondary">Export CSV</button>
+      </div>
+    </div>
+
+    <section class="logs-recent-activity">
+      <h2>⏰ Recent Activity</h2>
+      <div class="timeline-container">
+        <div id="activity-timeline">
+          <div class="empty-state">
+            <p>🔄 Loading recent activity...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="logs-recent-activity" aria-labelledby="inventory-additions-heading">
+      <h2 id="inventory-additions-heading">Recent inventory additions</h2>
+      <div class="timeline-container" id="inventory-additions" aria-live="polite">Loading inventory additions…</div>
+    </section>
+
+    <!-- Filters -->
+    <div class="logs-filters">
+      <div class="filter-group">
+        <label for="logTypeFilter">Type:</label>
+        <select id="logTypeFilter">
+          <option value="all">All Types</option>
+          <option value="access">Access</option>
+          <option value="order">Order Actions</option>
+          <option value="system">System Events</option>
+          <option value="error">Errors</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="dateFromFilter">From:</label>
+        <input type="date" id="dateFromFilter">
+      </div>
+
+      <div class="filter-group">
+        <label for="dateToFilter">To:</label>
+        <input type="date" id="dateToFilter">
+      </div>
+
+      <div class="filter-group">
+        <label for="userFilter">User/Action:</label>
+        <input type="text" id="userFilter" placeholder="Search user or action...">
+      </div>
+
+      <div class="filter-group">
+        <label for="sortOrder">Sort:</label>
+        <select id="sortOrder">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+        </select>
+      </div>
+
+      <button id="applyFilters" class="btn-primary">Apply Filters</button>
+      <button id="resetFilters" class="btn-secondary">Reset</button>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="logs-summary">
+      <div class="summary-stat">
+        <span class="stat-number" id="totalLogs">0</span>
+        <span class="stat-label">Total Logs</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-number" id="todayLogs">0</span>
+        <span class="stat-label">Today</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-number" id="errorLogs">0</span>
+        <span class="stat-label">Errors</span>
+      </div>
+    </div>
+
+    <!-- Logs table -->
+    <div class="logs-table-container">
+      <table class="logs-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Type</th>
+            <th>Action</th>
+            <th>Details</th>
+            <th>User/IP</th>
+            <th>Order ID</th>
+          </tr>
+        </thead>
+        <tbody id="logsTableBody">
+          <tr>
+            <td colspan="6" class="loading-state">Loading logs...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="logs-pagination">
+      <button id="prevPage" class="btn-secondary" disabled>Previous</button>
+      <span id="pageInfo">Page 1 of 1</span>
+      <button id="nextPage" class="btn-secondary" disabled>Next</button>
+      <select id="pageSize">
+        <option value="25">25 per page</option>
+        <option value="50" selected>50 per page</option>
+        <option value="100">100 per page</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Initialize logs page -->
+  <script type="module">
+    import { initLogsPage } from './js/logs-ui.js?v=3.3.1-live';
+    initLogsPage();
+  </script>
+</body>
+</html>
