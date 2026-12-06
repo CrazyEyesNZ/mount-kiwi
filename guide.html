@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to use Mount Kiwi</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.css?v=3.3.1-heading-icons">
+  <style>
+    body { height: auto; min-height: 100vh; }
+    .guide { width: min(1060px, 100%); margin: 0 auto; padding: 28px 20px 40px; }
+    .guide h1 { color: var(--primary); margin-bottom: 8px; }
+    .guide-intro { max-width: 58ch; line-height: 1.5; }
+    .guide-jumps, .guide-workspaces { display: flex; gap: 10px; flex-wrap: wrap; }
+    .guide-jumps { margin: 16px 0 24px; }
+    .guide-link { display: inline-block; padding: 7px 12px; border-radius: 6px; background: var(--primary); color: white; }
+    .guide-link:hover { background: var(--secondary); }
+    .guide-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .guide-role { border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+    .guide-role-header { padding: 14px 16px; background: var(--primary); color: white; }
+    .guide-role-header p { margin-top: 4px; }
+    .guide-steps { counter-reset: step; display: grid; gap: 23px; list-style: none; padding: 14px 16px 16px; }
+    .guide-step { position: relative; background: var(--light-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; }
+    .guide-step h3 { color: var(--primary); font-size: 1rem; }
+    .guide-step h3::before { counter-increment: step; content: counter(step) ". "; }
+    .guide-step p { margin-top: 4px; line-height: 1.45; }
+    .guide-step:not(:last-child)::after { content: "↓"; position: absolute; top: calc(100% + 1px); left: 50%; color: var(--secondary); font-weight: 700; }
+    .guide-workspaces { padding: 0 16px 16px; }
+    @media (max-width: 700px) { .guide-flow { grid-template-columns: minmax(0, 1fr); } }
+    @media print {
+      body { background: white; }
+      body > header, .guide-jumps, .guide-workspaces { display: none; }
+      .guide { padding: 0; }
+      .guide-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .guide-role { overflow: visible; }
+      .guide-role-header { background: white; color: black; }
+      .guide-step { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="logo"><img src="assets/icons/logo.png" alt=""></div>
+      <h1>Mount Kiwi</h1>
+    </div>
+  </header>
+  <main class="guide">
+    <h1>How to use Mount Kiwi</h1>
+    <p class="guide-intro">Nikki sends the order. Rita accepts it, makes sure the items pass their checks, then packs and ships them. Nikki can follow the order in <strong>Activity</strong>.</p>
+    <nav class="guide-jumps" aria-label="Jump to instructions">
+      <a class="guide-link" href="#nikki">Nikki’s steps</a>
+      <a class="guide-link" href="#rita">Rita’s steps</a>
+    </nav>
+    <div class="guide-flow">
+      <section class="guide-role" id="nikki" aria-labelledby="nikki-title">
+        <div class="guide-role-header">
+          <h2 id="nikki-title"><img class="page-heading-icon" src="assets/icons/order.png" alt=""> Nikki</h2>
+          <p>Place the order and follow its progress.</p>
+        </div>
+        <ol class="guide-steps" role="list">
+          <li class="guide-step">
+            <h3>Start an order</h3>
+            <p>Open <strong>Orders</strong>. Enter the order name, choose <strong>AIR</strong> or <strong>SEA</strong>, and set the ship date. Click <strong>New Order</strong>. To finish a saved draft, click <strong>Resume</strong>.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Add the items</h3>
+            <p>Find the product, colour, and size. Enter how many you need. Check the list under <strong>Current Order</strong>.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Send it to Rita</h3>
+            <p>Click <strong>Submit</strong> and confirm. The order goes to Rita’s Intake, and you return to <strong>Order Setup</strong>.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Check how it’s going</h3>
+            <p>Open <strong>Activity</strong> and click the order. You can see what passed its checks and whether the order has been packed or shipped.</p>
+          </li>
+        </ol>
+        <div class="guide-workspaces"><a class="guide-link" href="orders.html?v=3.3.1-workspaces">Open Nikki’s Orders</a></div>
+      </section>
+      <section class="guide-role" id="rita" aria-labelledby="rita-title">
+        <div class="guide-role-header">
+          <h2 id="rita-title"><img class="page-heading-icon" src="assets/icons/intake.png" alt=""> Rita</h2>
+          <p>Accept, check, pack, and ship the order.</p>
+        </div>
+        <ol class="guide-steps" role="list">
+          <li class="guide-step">
+            <h3>Accept the order</h3>
+            <p>Open <strong>Intake</strong>. Find Nikki’s order, check the details, and click <strong>Accept</strong>. You can print the accepted order from Intake.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Make and check the items</h3>
+            <p>Open the order in <strong>Progress</strong>. Use the <strong>Production worksheet</strong> to record staff names and work. Open <strong>QC tag</strong>, choose the item, and print its checklist. Fill it in and attach it to the item.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Record checks and payments</h3>
+            <p>In the worksheet, use the pencil to tick <strong>Qty</strong> when every item on that row passes its checks. Highlight a staff name once paid. Your edits save automatically.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Pack the order</h3>
+            <p>Open <strong>Packaging</strong>. Check the items and click <strong>Mark as Packed</strong> when the order is ready to go.</p>
+          </li>
+          <li class="guide-step">
+            <h3>Ship the order</h3>
+            <p>Open <strong>Shipping</strong>. Choose the carrier, enter the tracking number and ship date, then click <strong>Ship Order</strong> when it has gone.</p>
+          </li>
+        </ol>
+        <div class="guide-workspaces"><a class="guide-link" href="intake.html?v=3.3.1-workspaces">Open Rita’s Intake</a></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
