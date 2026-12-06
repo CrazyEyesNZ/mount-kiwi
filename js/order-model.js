@@ -300,14 +300,14 @@ export function subscribeProgressOrders(callback, onError) {
   }, onError);
 }
 
-export function subscribeCompletedOrders(callback) {
+export function subscribeCompletedOrders(callback, onError) {
   const qy = query(ordersCol, where('status', 'in', ['completed', 'shipped']));
   return onSnapshot(qy, s => {
     const list = s.docs.map(d => ({ id: d.id, ...d.data() }));
     // If completed timestamp missing, push to end
     list.sort((a,b) => new Date(b?.timestamps?.completed||0) - new Date(a?.timestamps?.completed||0));
     callback(list);
-  });
+  }, onError);
 }
 
 

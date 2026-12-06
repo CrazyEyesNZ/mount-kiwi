@@ -471,15 +471,17 @@
 
   <!-- Main shipping functionality -->
   <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('rita');
     
     try {
       await import('./js/colour-utils.js');
-      const { subscribeAllOrders, markShipped } = await import('./js/order-model.js?v=3.3.1-workspaces');
+      const { subscribeCompletedOrders, markShipped } = await import('./js/order-model.js?v=3.3.1-access');
       const { calculateTotalItems, escapeHtml, formatDateToNZ, formatDateTime, getOrderItemLines, orderColorClass } = await import('./js/utils.js');
 
       const ordersById = new Map();
       const shippingOrders = new Set();
-      subscribeAllOrders(allOrders => {
+      subscribeCompletedOrders(allOrders => {
         ordersById.clear();
         for (const order of allOrders) {
           ordersById.set(order.id, order);

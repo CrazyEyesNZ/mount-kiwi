@@ -50,6 +50,8 @@
     <div id="activity-orders" class="activity-orders"></div>
   </main>
   <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('nikki');
     import { orderColorClass } from './js/utils.js';
     const status = document.getElementById('activity-status');
     const container = document.getElementById('activity-orders');

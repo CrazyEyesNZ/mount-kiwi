@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Mount Kiwi</title>
+  <link rel="stylesheet" href="styles.css?v=3.3.1-access">
+</head>
+<body>
+  <header><div class="header-left"><div class="logo"><img src="assets/icons/logo.png" alt=""></div><h1>Mount Kiwi</h1></div></header>
+  <main class="access-card">
+    <h1>Sign in</h1>
+    <form id="sign-in-form">
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+      <button type="button" id="request-access">Create an account</button>
+      <p id="sign-in-message" role="status"></p>
+    </form>
+  </main>
+  <script type="module">
+    import { signInToMountKiwi, signUpForMountKiwi } from './js/access.js';
+    const form = document.getElementById('sign-in-form');
+    const button = form.querySelector('button');
+    const message = document.getElementById('sign-in-message');
+    const signup = document.getElementById('request-access');
+    async function authenticate(creating) {
+      if (!form.reportValidity()) return;
+      const fields = new FormData(form);
+      button.disabled = signup.disabled = true;
+      message.textContent = '';
+      try {
+        const email = fields.get('email').trim();
+        const password = fields.get('password');
+        if (creating) {
+          await signUpForMountKiwi(email, password);
+          message.textContent = 'Check your email for a verification link. Then sign in to request access.';
+        } else {
+          message.textContent = await signInToMountKiwi(email, password) || '';
+        }
+      } catch {
+        message.textContent = creating
+          ? 'Could not create an account. Use a password with at least six characters. If you already have an account, sign in.'
+          : 'Could not sign in. Check your email and password or contact the Mount Kiwi administrator.';
+      } finally {
+        button.disabled = signup.disabled = false;
+      }
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      authenticate(false);
+    });
+    signup.addEventListener('click', () => authenticate(true));
+  </script>
+</body>
+</html>

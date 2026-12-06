@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Access requests | Mount Kiwi</title>
+  <link rel="stylesheet" href="styles.css?v=3.3.1-access">
+</head>
+<body>
+  <header><div class="header-left"><div class="logo"><img src="assets/icons/logo.png" alt=""></div><h1>Mount Kiwi</h1></div></header>
+  <main class="access-card">
+    <h1>Access requests</h1>
+    <p id="request-status" role="status">Checking access…</p>
+    <div id="request-list"></div>
+  </main>
+  <script type="module">
+    import { approveAccess, requireWorkspace, subscribeAccessRequests } from './js/access.js';
+    await requireWorkspace('owner');
+    const status = document.getElementById('request-status');
+    const list = document.getElementById('request-list');
+    subscribeAccessRequests(requests => {
+      status.textContent = requests.length ? '' : 'No requests waiting for approval.';
+      list.replaceChildren();
+      for (const request of requests) {
+        const form = document.createElement('form');
+        const label = document.createElement('label');
+        const role = document.createElement('select');
+        role.add(new Option('Choose access', ''));
+        role.add(new Option('Nikki — both workspaces', 'nikki'));
+        role.add(new Option('Rita — production workspace only', 'rita'));
+        role.required = true;
+        label.textContent = request.email;
+        label.append(role);
+        const button = document.createElement('button');
+        button.textContent = 'Approve';
+        form.append(label, button);
+        list.append(form);
+        form.addEventListener('submit', async event => {
+          event.preventDefault();
+          if (!confirm('Approve ' + request.email + ' for ' + role.selectedOptions[0].text + '?')) return;
+          button.disabled = true;
+          try {
+            await approveAccess(request.uid, role.value);
+          } catch (error) {
+            status.textContent = error.message || 'Could not approve this request.';
+            button.disabled = false;
+          }
+        });
+      }
+    }, () => { status.textContent = 'Could not load access requests.'; });
+  </script>
+</body>
+</html>

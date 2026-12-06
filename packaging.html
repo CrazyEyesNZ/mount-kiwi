@@ -368,6 +368,8 @@
   </main>
 
   <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('rita');
     import './js/colour-utils.js';
     import { subscribePackagingOrders, updatePackagingStatus, markAsPacked } from './js/order-model.js?v=3.3.1';
     import { formatDateToNZ, getOrderItemLines, timeSince, orderColorClass } from './js/utils.js';

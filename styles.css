@@ -1520,3 +1520,12 @@ input.invalid {
 .current-sub { color:#666; font-size:.86em; }
 .current-sizes { white-space:nowrap; }
 .current-index { width:28px; text-align:right; color:#666; }
+
+.access-card { width: min(380px, calc(100% - 32px)); margin: 32px auto; padding: 24px; background: white; border: 1px solid var(--border); border-radius: 10px; }
+.access-card form { display: grid; gap: 12px; margin-top: 14px; }
+.access-card label { display: grid; gap: 4px; }
+.access-card input { font: inherit; border: 1px solid var(--border); border-radius: 5px; padding: 8px; }
+.access-card button { background: var(--primary); color: white; border: 0; border-radius: 5px; padding: 8px; cursor: pointer; }
+.account-controls { display: flex; justify-content: flex-end; gap: 10px; align-items: center; padding: 4px 14px; font-size: .8rem; }
+.account-controls :is(a, button) { color: var(--primary); }
+.account-controls button { font: inherit; padding: 2px 6px; cursor: pointer; }

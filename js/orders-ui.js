@@ -10,6 +10,7 @@ import { ensureOrderContext } from './preorder-overlay.js?v=3.3.1';
 import { initOrderService, setOrderStorageSuffix, setViewOnlyMode } from './order-service.js';
 import { initEnhancedTooltips } from './tooltips.js?v=3.3.1-live';
 import { renderOrderStatus, showOrderCounts } from './order-status-bar.js?v=3.3.1';
+import { getOrderItemLines } from './utils.js';
 import { buildNavigation, initScrollTracking } from './navigation.js?v=3.3.1-fast-tooltips';
 
 /* ====================== State ====================== */
@@ -314,8 +315,13 @@ export async function initOrdersPage(viewOrder) {
     renderOrderStatus(statusBar, { ...ctx, meta: currentMeta });
 
     // 2) Data & base grid
-    const [catalog] = await Promise.all([fetchProducts(), initializeData(), loadHistory()]);
-    const products = fillEmptyCatalogSections(catalog, inventoryData);
+    const [catalog] = await Promise.all([fetchProducts(), viewOrder ? null : initializeData(), viewOrder ? null : loadHistory()]);
+    const variants = viewOrder
+      ? getOrderItemLines(viewOrder.items).map(item => ({
+          productType: item.product, variety: item.variety, colour: item.colour, size: item.size,
+        }))
+      : inventoryData;
+    const products = fillEmptyCatalogSections(catalog, variants);
     renderProducts(products, Object.fromEntries(Object.entries(inventoryData).map(([key, row]) => [key.toUpperCase(), row])));
 
     // build product navigation & scroll spy
@@ -353,16 +359,18 @@ export async function initOrdersPage(viewOrder) {
     // Order Setup supplied the selected order's snapshot.
     // Subscribing again here would let save echoes overwrite newer input.
 
-    try { initEnhancedTooltips(); } catch {}
-    subscribeInventory(inventory => {
-      if (isViewOnlyMode || isReviewMode) return;
-      const byKey = new Map(Object.entries(inventory).map(([key, row]) => [key.toUpperCase(), row]));
-      for (const input of document.querySelectorAll('#productPanel input.size-input[data-key]')) {
-        const discontinued = !!byKey.get(input.dataset.key.toUpperCase())?.discontinued;
-        input.disabled = discontinued;
-        input.title = discontinued ? 'Discontinued' : '';
-      }
-    }, error => console.warn('Order stock updates unavailable:', error));
+    if (!viewOrder) {
+      try { initEnhancedTooltips(); } catch {}
+      subscribeInventory(inventory => {
+        if (isViewOnlyMode || isReviewMode) return;
+        const byKey = new Map(Object.entries(inventory).map(([key, row]) => [key.toUpperCase(), row]));
+        for (const input of document.querySelectorAll('#productPanel input.size-input[data-key]')) {
+          const discontinued = !!byKey.get(input.dataset.key.toUpperCase())?.discontinued;
+          input.disabled = discontinued;
+          input.title = discontinued ? 'Discontinued' : '';
+        }
+      }, error => console.warn('Order stock updates unavailable:', error));
+    }
 
     // Setup submit button (unless view-only)
     if (!isViewOnlyMode && !isReviewMode) {

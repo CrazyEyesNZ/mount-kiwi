@@ -330,6 +330,8 @@
 
   <!-- Main progress functionality -->
   <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('rita');
     
     const params = new URLSearchParams(location.search);
     if (params.has('qc-tag')) {

@@ -253,6 +253,12 @@
   </div>
 
   <!-- Page module: Intake UI (imports utils.js & order-model.js) -->
-  <script type="module" src="./js/main.js?v=3.3.1-workspaces"></script>
+  <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('rita');
+    await import('./js/colour-utils.js');
+    const { initIntakePage } = await import('./js/intake-ui.js?v=3.3.1-workspaces');
+    initIntakePage();
+  </script>
 </body>
 </html>

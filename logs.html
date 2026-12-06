@@ -148,6 +148,8 @@
 
   <!-- Initialize logs page -->
   <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('nikki');
     import { initLogsPage } from './js/logs-ui.js?v=3.3.1-live';
     initLogsPage();
   </script>

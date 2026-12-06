@@ -124,7 +124,9 @@
 </nav>
   </template>
   <script type="module">
-    import { initOrdersPage } from './js/orders-ui.js?v=3.3.1-live';
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace(new URLSearchParams(location.search).get('intake-order') ? 'rita' : 'nikki');
+    import { initOrdersPage } from './js/orders-ui.js?v=3.3.1-access';
     import { getOrder } from './js/order-model.js?v=3.3.1-workspaces';
 
     const intakeOrder = new URLSearchParams(location.search).get('intake-order');

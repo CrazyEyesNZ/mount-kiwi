@@ -489,6 +489,8 @@
 
     <!-- Page Logic -->
   <script type="module">
+    import { requireWorkspace } from './js/access.js';
+    await requireWorkspace('nikki');
     import { fetchProducts, getPictureFilename, inventoryData as cache, resolveAssetUrl, subscribeInventory } from './js/data-service.js?v=3.3.1-live';
     import {
       getStockStatusFromProjected,

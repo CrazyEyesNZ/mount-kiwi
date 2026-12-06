@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function accessPath() {
+      return /databases/$(database)/documents/app_access/$(request.auth.uid);
+    }
+    function hasRole(roles) {
+      return request.auth != null && request.auth.token.email_verified == true && exists(accessPath()) && get(accessPath()).data.role in roles;
+    }
+    function office() {
+      return hasRole(['owner', 'nikki']);
+    }
+    function production() {
+      return hasRole(['rita']);
+    }
+    function worker() {
+      return hasRole(['owner', 'nikki', 'rita']);
+    }
+    function productionOrder() {
+      return resource.data.status in ['pending', 'accepted', 'processing', 'completed', 'shipped'];
+    }
+    function orderChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function sameOrderStatus() {
+      return request.resource.data.status == resource.data.status;
+    }
+    function productionOrderUpdate() {
+      return (resource.data.status == 'pending' && request.resource.data.status == 'accepted'
+                && orderChanges(['status', 'timestamps', 'history']))
+        || (resource.data.status in ['accepted', 'processing'] && sameOrderStatus()
+                && orderChanges(['productionSheet', 'productionProgress']))
+        || (resource.data.status in ['accepted', 'processing'] && sameOrderStatus()
+                && orderChanges(['packagingStatus', 'timestamps', 'history'])
+                && request.resource.data.packagingStatus in ['processing', 'hold'])
+        || (resource.data.status in ['accepted', 'processing'] && request.resource.data.status == 'completed'
+                && orderChanges(['status', 'packagingStatus', 'timestamps', 'history'])
+                && request.resource.data.packagingStatus == 'packed')
+        || (resource.data.status == 'completed' && request.resource.data.status == 'shipped'
+                && orderChanges(['status', 'meta', 'timestamps', 'history'])
+                && request.resource.data.meta.diff(resource.data.meta).affectedKeys()
+                  .hasOnly(['carrier', 'trackingNumber']));
+    }
+
+    // Bootstrap the first owner via Firebase administration.
+    match /app_access/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if hasRole(['owner'])
+        && exists(/databases/$(database)/documents/access_requests/$(uid))
+        && request.resource.data.keys().hasOnly(['role'])
+        && request.resource.data.role in ['nikki', 'rita']
+        && getAfter(/databases/$(database)/documents/access_slots/$(request.resource.data.role)).data.uid == uid;
+    }
+    match /access_slots/{role} {
+      allow get: if hasRole(['owner']);
+      allow create: if hasRole(['owner']) && role in ['nikki', 'rita']
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid is string
+        && exists(/databases/$(database)/documents/access_requests/$(request.resource.data.uid))
+        && getAfter(/databases/$(database)/documents/app_access/$(request.resource.data.uid)).data.role == role;
+    }
+    match /access_requests/{uid} {
+      allow get: if hasRole(['owner']) || (request.auth != null && request.auth.uid == uid);
+      allow list, delete: if hasRole(['owner']);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && !exists(accessPath())
+        && request.resource.data.keys().hasOnly(['email', 'requestedAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.requestedAt == request.time;
+    }
+
+    match /orders/{orderId} {
+      allow read: if office() || (production() && productionOrder());
+      allow create, delete: if office();
+      allow update: if office() || (production() && productionOrderUpdate());
+    }
+
+    match /products/{productId} {
+      allow read: if worker();
+      allow write: if office();
+    }
+    // Supports Inventory’s collection-group query.
+    match /{parent=**}/inv/{variantId} {
+      allow read: if office();
+    }
+    match /products/{productId}/inv/{variantId} {
+      allow write: if office();
+    }
+    match /product_history/{recordId} {
+      allow read, write: if office();
+    }
+    match /system_logs/{logId} {
+      allow read, delete: if office();
+      allow create: if office() || (production()
+        && request.resource.data.keys().hasOnly([
+          'type', 'action', 'details', 'orderId', 'userAgent', 'timestamp', 'sessionId', 'ip', 'createdAt'
+        ])
+        && request.resource.data.action in [
+          'order_accepted', 'order_accept_success', 'order_accept_failed', 'order_printed',
+          'staff_member_added', 'staff_member_paid'
+        ]);
+    }
+  }
+}
